@@ -121,6 +121,28 @@ export class TaskRejectModalComponent {
           Mark complete
         </button>
       }
+      @if (status() === 'InProgress' && canComplete()) {
+        <button
+          type="button"
+          (click)="submitForReview()"
+          [disabled]="busy()"
+          class="px-2.5 py-1.5 border border-border bg-bg fs-label hover:bg-surface-muted disabled:opacity-50"
+          data-submit-review
+        >
+          Send to review
+        </button>
+      }
+      @if (status() === 'PendingApproval' && canComplete()) {
+        <button
+          type="button"
+          (click)="complete()"
+          [disabled]="busy()"
+          class="px-2.5 py-1.5 bg-accent text-text-on-accent border border-accent fs-label hover:bg-accent-hover disabled:opacity-50"
+          data-approve
+        >
+          Approve
+        </button>
+      }
       @if ((status() === 'PendingApproval' || status() === 'InProgress') && can('task.reject')) {
         <button
           type="button"
@@ -217,12 +239,17 @@ export class TaskStatusActionsComponent {
   /** Backend exposes PendingApproval/Rejected beyond the local union — compare as string. */
   readonly status = computed(() => this.task().status as string);
 
-  // crmp A-2: the transitions are POSTs under the project (dms `TaskEndpoints.cs:81-123`). Request
-  // approval and Approve are gone: the backend has no such routes; approval runs through Approval
-  // gates decided in the approvals inbox (gap table REMOVED P-103/104).
+  // crmp A-2: the transitions are POSTs under the project (dms `TaskEndpoints.cs:81-123`). The review
+  // loop: Send to review (`submit-review`, InProgress to PendingApproval), then the reviewer approves
+  // (`complete`) or sends it back (`reject`). Approval gates still run through the approvals inbox.
   start(): void {
     const t = this.task();
     this.run(this.tasksApi.start(t.projectId, t.id), 'Task started');
+  }
+
+  submitForReview(): void {
+    const t = this.task();
+    this.run(this.tasksApi.submitForReview(t.projectId, t.id), 'Sent to review');
   }
 
   complete(): void {

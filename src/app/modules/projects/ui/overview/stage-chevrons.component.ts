@@ -3,7 +3,12 @@ import { ProjectStage } from '../../model/project.model';
 
 /**
  * OS-5 (Ocean Studio): the stage timeline as chevron segments — done, current, upcoming (and
- * rejected). One segment per stage in `order`; each opens its stage. `clip-path` does not mirror,
+ * rejected). One segment per stage in `order`; each opens its stage.
+ *
+ * Stages A (Dec 2026): every stage of a new project starts Active, so "Active" alone would light up
+ * the whole row. Only the first Active stage in order is current; a later Active one reads "Ready",
+ * a Locked one "Locked". Under the row, the current stage gets a focus card: progress, dates and a
+ * way in. `clip-path` does not mirror,
  * so the arrow shape has its own `rtl:` polygon. Scrolls sideways when the stages do not fit.
  */
 @Component({
@@ -30,6 +35,45 @@ import { ProjectStage } from '../../model/project.model';
         </li>
       }
     </ol>
+    @if (current(); as c) {
+      <div
+        class="mt-4 border border-border rounded-card bg-surface px-4 py-3 flex flex-wrap items-center gap-x-6 gap-y-3"
+        data-current-stage
+      >
+        <div class="min-w-0 flex-1 basis-[var(--w-column-sm)]">
+          <div class="fs-label font-semibold uppercase tracking-[0.08em] text-text-muted">
+            Current stage
+          </div>
+          <div class="fs-body font-semibold truncate">{{ c.name }}</div>
+        </div>
+        <div class="flex-[2] basis-[var(--w-column-sm)] min-w-0">
+          <div class="h-1.5 rounded-full bg-surface-muted overflow-hidden" aria-hidden="true">
+            <span class="block h-full bg-accent" [style.width.%]="c.progressPercent"></span>
+          </div>
+          <div class="mt-1.5 fs-caption text-text-muted tabular-nums" data-current-progress>
+            {{ c.completedTasks }} of {{ c.totalTasks }} tasks · {{ c.progressPercent }}%
+          </div>
+        </div>
+        <div class="fs-caption text-text-muted whitespace-nowrap">
+          @if (c.startedOnUtc) {
+            Started {{ day(c.startedOnUtc) }}
+          } @else {
+            Not started
+          }
+          @if (c.estimatedEndDate) {
+            · due {{ day(c.estimatedEndDate) }}
+          }
+        </div>
+        <button
+          type="button"
+          class="px-3 py-1.5 rounded-[var(--radius-control)] bg-accent text-text-on-accent fs-label font-semibold hover:bg-accent-hover"
+          (click)="stageClick.emit(c)"
+          data-open-current
+        >
+          Open stage
+        </button>
+      </div>
+    }
   `,
 })
 export class StageChevronsComponent {
@@ -37,10 +81,12 @@ export class StageChevronsComponent {
   readonly stageClick = output<ProjectStage>();
 
   readonly ordered = computed(() => [...this.stages()].sort((a, b) => a.order - b.order));
+  /** The first Active stage in order — the one the project is working on. */
+  readonly current = computed(() => this.ordered().find((s) => s.status === 'Active') ?? null);
 
   kind(s: ProjectStage): 'done' | 'current' | 'upcoming' | 'rejected' {
     if (s.status === 'Completed') return 'done';
-    if (s.status === 'Active') return 'current';
+    if (s.status === 'Active') return s.id === this.current()?.id ? 'current' : 'upcoming';
     if (s.status === 'Rejected') return 'rejected';
     return 'upcoming';
   }
@@ -74,8 +120,14 @@ export class StageChevronsComponent {
       case 'rejected':
         return 'Rejected';
       default:
-        return 'Upcoming';
+        return s.status === 'Locked' ? 'Locked' : 'Ready';
     }
+  }
+
+  protected day(iso: string): string {
+    return new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' }).format(
+      new Date(iso),
+    );
   }
 
   protected pad(n: number): string {

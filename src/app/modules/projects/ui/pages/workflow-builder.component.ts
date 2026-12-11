@@ -160,7 +160,7 @@ export class WorkflowBuilderComponent {
     // The backend enforces a unique `order` per project and has no batch-reorder
     // endpoint (see onReorder), so we cannot insert mid-list without colliding with
     // an existing order. Append at the end (max order + 1) to guarantee a free slot;
-    // the user can reorder locally afterward. `index` is intentionally ignored until
+    // the user can drag it into place afterward (onReorder saves that). `index` is intentionally ignored until
     // a re-numbering endpoint exists.
     const maxOrder = this.stages().reduce((m, s) => Math.max(m, s.order), 0);
     const targetOrder = maxOrder + 1;
@@ -189,19 +189,33 @@ export class WorkflowBuilderComponent {
     previousIndex: number;
     currentIndex: number;
   }): void {
-    // Local-only reorder. The backend enforces unique `order` per project so a
-    // direct PUT to one stage with a new order collides with an existing one;
-    // there is no batch-reorder endpoint today. The user can save individual
-    // stages once a re-numbering endpoint exists.
+    // The backend's PUT renumbers every other stage 1..n around the moved one
+    // (ManualStages.Reorder), so one call saves the new order. Move it here first so the
+    // list does not jump, then re-read; on failure the re-read puts it back.
     const list = [...this.stages()];
     const [moved] = list.splice(previousIndex, 1);
+    if (!moved || previousIndex === currentIndex) return;
     list.splice(currentIndex, 0, moved);
-    list.forEach((s, i) => (s.order = i + 1));
-    this.stages.set([...list]);
-    this.feedback.show({
-      tone: 'info',
-      message: 'Reordered locally — backend batch-reorder pending',
-    });
+    this.stages.set(list.map((s, i) => ({ ...s, order: i + 1 })));
+    this.stagesApi
+      .update(moved.projectId, moved.id, {
+        name: moved.name,
+        order: currentIndex + 1,
+        description: moved.description,
+        notes: moved.notes,
+        estimatedStartDate: moved.estimatedStartDate,
+        estimatedEndDate: moved.estimatedEndDate,
+      })
+      .subscribe({
+        next: () => {
+          this.feedback.show({ tone: 'success', message: 'Stage order saved' });
+          this.reloadStages(moved.projectId);
+        },
+        error: (err: HttpErrorResponse) => {
+          this.feedback.show({ tone: 'danger', message: friendly(this.errors.parse(err)) });
+          this.reloadStages(moved.projectId);
+        },
+      });
   }
 
   saveStage({ id, name, nameAr }: { id: string; name: string; nameAr: string }): void {

@@ -8,15 +8,18 @@ import { PeraIconComponent } from '@ds';
 import { NAV_ITEMS, type NavItem } from '../nav-config';
 import { NavAccessService } from '../nav-access.service';
 
-/** The four daily pages that get a tab, in order; everything else is under "More". */
-export const TAB_ROUTES = ['/dashboard', '/projects', '/crm/leads', '/sites'] as const;
+/**
+ * The four daily pages that get a tab, in order; everything else is under "More". My work took
+ * the surveys tab (phone design, Dec 2026): it is where a phone user does their own tasks.
+ */
+export const TAB_ROUTES = ['/dashboard', '/projects', '/tasks', '/crm/leads'] as const;
 
 /** Short tab labels — the sidebar's full labels do not fit a fifth of a phone. */
 const SHORT_LABEL: Record<(typeof TAB_ROUTES)[number], string> = {
   '/dashboard': 'Home',
   '/projects': 'Projects',
+  '/tasks': 'Tasks',
   '/crm/leads': 'Leads',
-  '/sites': 'Surveys',
 };
 
 /**

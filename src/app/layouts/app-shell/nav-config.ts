@@ -26,6 +26,8 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { label: 'Dashboard', icon: 'home', route: '/dashboard' },
       { label: 'Projects', icon: 'briefcase', route: '/projects', capability: 'project.read' },
+      // Tasks B: the caller's open tasks across projects.
+      { label: 'My work', icon: 'check', route: '/tasks', capability: 'stage_tasks.read' },
       // crmp P1-B: the caller's temporary project access; only when there is some.
       {
         label: 'Shared with me',

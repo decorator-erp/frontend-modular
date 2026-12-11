@@ -128,4 +128,42 @@ describe('ProjectTaskService (crmp A-2)', () => {
     const r = http.expectOne(`${base}/T1/reject`);
     expect(r.request.body).toEqual({ reason: 'redo' });
   });
+
+  it('sends a task to review with POST …/submit-review', () => {
+    service.submitForReview('P1', 'T1').subscribe();
+    const r = http.expectOne(`${base}/T1/submit-review`);
+    expect(r.request.method).toBe('POST');
+    r.flush(null);
+  });
+
+  it('reads my tasks from GET /tasks/mine and maps the enum numbers', () => {
+    let rows: unknown[] = [];
+    service.mine().subscribe((r) => (rows = r));
+    http.expectOne(`${api}/tasks/mine`).flush([
+      {
+        id: 'T1',
+        projectId: 'P1',
+        projectCode: 'PRJ-1',
+        projectName: 'Villa',
+        projectStageId: 'S1',
+        stageName: 'Technical',
+        name: 'Joinery',
+        status: 5,
+        priority: 2,
+        dueDate: '2026-12-20T00:00:00',
+        completedSubTasks: 1,
+        totalSubTasks: 3,
+      },
+    ]);
+    expect(rows).toEqual([
+      expect.objectContaining({
+        id: 'T1',
+        projectName: 'Villa',
+        stageName: 'Technical',
+        status: 'PendingApproval',
+        completedSubTasks: 1,
+        totalSubTasks: 3,
+      }),
+    ]);
+  });
 });

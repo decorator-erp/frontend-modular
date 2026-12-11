@@ -71,6 +71,11 @@ export class ProjectStageService extends ApiService {
     return this.post(`/projects/${projectId}/stages/${stageId}/reject`, { reason });
   }
 
+  /** `POST …/stages/{sid}/reopen` — a rejected stage back to Active, so its tasks can be worked again. */
+  reopen(projectId: string, stageId: string): Observable<unknown> {
+    return this.post(`/projects/${projectId}/stages/${stageId}/reopen`, {});
+  }
+
   private body(
     req: CreateProjectStageRequest | UpdateProjectStageRequest,
   ): Record<string, unknown> {

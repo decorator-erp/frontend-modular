@@ -19,6 +19,22 @@ import { ApiService } from '@platform/http/api.service';
 import { ProjectService } from './project.service';
 import { toUtcDate } from '../model/utc-date';
 
+/** One row of `GET /tasks/mine` (dms `MyTaskEndpoints.cs`). */
+export interface MyTask {
+  id: string;
+  projectId: string;
+  projectCode: string;
+  projectName: string;
+  projectStageId: string | null;
+  stageName: string | null;
+  name: string;
+  status: ProjectTaskStatus;
+  priority: string;
+  dueDate: string | null;
+  completedSubTasks: number;
+  totalSubTasks: number;
+}
+
 /** Tasks — `/api/project-tasks`. */
 /**
  * crmp review R-P2-F6: the task actions show their own 403/409 message (and re-read the access), so
@@ -113,6 +129,37 @@ export class ProjectTaskService extends ApiService {
 
   start(projectId: string, taskId: string): Observable<unknown> {
     return this.post(`/projects/${projectId}/tasks/${taskId}/start`, {}, TRANSITION);
+  }
+
+  /** `POST …/submit-review` — InProgress to PendingApproval; the reviewer then completes or rejects it. */
+  submitForReview(projectId: string, taskId: string): Observable<unknown> {
+    return this.post(`/projects/${projectId}/tasks/${taskId}/submit-review`, {}, TRANSITION);
+  }
+
+  /** `GET /tasks/mine` — the caller's open assigned tasks across every project, due date first. */
+  mine(): Observable<MyTask[]> {
+    return this.get<unknown>('/tasks/mine').pipe(
+      map((r) =>
+        this.unwrapArray(r).map((row) => {
+          // Status and priority arrive as enum numbers, like every task read.
+          const t = this.projects.normalizeTask(row, '');
+          return {
+            id: t.id,
+            projectId: t.projectId,
+            projectCode: this.field<string>(row, 'projectCode') ?? '',
+            projectName: this.field<string>(row, 'projectName') ?? '',
+            projectStageId: t.projectStageId,
+            stageName: this.field<string | null>(row, 'stageName') ?? null,
+            name: t.name,
+            status: t.status,
+            priority: t.priority,
+            dueDate: toUtcDate(t.dueDate),
+            completedSubTasks: Number(this.field(row, 'completedSubTasks') ?? 0),
+            totalSubTasks: Number(this.field(row, 'totalSubTasks') ?? 0),
+          };
+        }),
+      ),
+    );
   }
 
   complete(projectId: string, taskId: string): Observable<unknown> {

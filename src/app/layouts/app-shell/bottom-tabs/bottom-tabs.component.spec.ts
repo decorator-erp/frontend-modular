@@ -21,16 +21,16 @@ function render(canAccess: (item: NavItem) => boolean, can: (cap: string) => boo
 }
 
 describe('BottomTabsComponent (RD-1 phone navigation)', () => {
-  it('shows Home, Projects, Leads and Surveys, then More', () => {
+  it('shows Home, Projects, Tasks and Leads, then More', () => {
     const f = render(() => true);
     const el = f.nativeElement as HTMLElement;
     const labels = Array.from(el.querySelectorAll('[data-tab]')).map((a) => a.textContent?.trim());
-    expect(labels).toEqual(['Home', 'Projects', 'Leads', 'Surveys']);
+    expect(labels).toEqual(['Home', 'Projects', 'Tasks', 'Leads']);
     expect(el.querySelector('[data-tab-more]')?.textContent).toContain('More');
   });
 
   it('hides a tab the caller cannot open — the same check as the sidebar', () => {
-    const f = render((item) => item.route !== '/crm/leads' && item.route !== '/sites');
+    const f = render((item) => item.route !== '/crm/leads' && item.route !== '/tasks');
     const labels = Array.from((f.nativeElement as HTMLElement).querySelectorAll('[data-tab]')).map(
       (a) => a.textContent?.trim(),
     );
@@ -60,7 +60,7 @@ describe('BottomTabsComponent (RD-1 phone navigation)', () => {
     const fab = (allowed.nativeElement as HTMLElement).querySelector('[data-fab-new-project]');
     expect(fab?.getAttribute('href')).toBe('/projects/new');
     expect(fab?.getAttribute('aria-label')).toBe('New project');
-    // OS-2: Home, Projects, +, Leads, Surveys, More.
+    // OS-2: Home, Projects, +, Tasks, Leads, More.
     const nav = (allowed.nativeElement as HTMLElement).querySelector('nav')!;
     expect(nav.children[2].contains(fab!)).toBe(true);
     expect(nav.style.gridTemplateColumns).toContain('repeat(6');
