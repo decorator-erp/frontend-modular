@@ -30,6 +30,8 @@
   --sand-500: #b08457;
   --sand-50: #f2e9dc;
   --sand-700: #6a4a22;
+  /* CRM-R1: text on the warning soft fill (overdue follow-ups); --warning-500 is under 4.5:1 there. */
+  --warning-700: #7a4a0c;
 
   /* Semantic — light */
   --color-bg: var(--gray-50);
@@ -359,6 +361,8 @@
   --color-sand: var(--sand-500);
   --color-sand-soft: var(--sand-50);
   --color-sand-ink: var(--sand-700);
+  /* CRM-R1: text-warning-ink. */
+  --color-warning-ink: var(--warning-700);
 
   /* 003 — RAG health + data-viz utilities. Additive: these are new names, so no
      existing utility changes. Spacing deliberately stays at its current rungs;

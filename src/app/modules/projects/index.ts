@@ -52,6 +52,8 @@ export type { AccessArea, ProjectAccess } from './model/access-grant.model';
 // Future: dashboard (010).
 export { StageGateConditionService } from './data/stage-gate-condition.service';
 export { TaskGateConditionService } from './data/task-gate-condition.service';
+// crm (CRM-R1): the client hub's journey reads the project's stages and the CRM gates they wait on.
+export type { ConditionType, GateCondition, ProjectStage } from './model/project.model';
 
 // LC-1: the lead-convert wizard (CRM) builds a project's scope of work before the project exists, then
 // creates and confirms it. The service and types are eager; the editor is a lazy loader, because a

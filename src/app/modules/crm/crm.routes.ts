@@ -31,6 +31,13 @@ export const portalReadGuard: CanActivateFn = () =>
 
 export const crmRoutes: Routes = [
   {
+    // CRM-R1 (option D): the CRM landing desk.
+    path: 'today',
+    canActivate: [PermissionGuard],
+    data: { permission: PERM.crm.leads.read },
+    loadComponent: () => import('./ui/today/crm-today.component').then((m) => m.CrmTodayComponent),
+  },
+  {
     path: 'leads',
     canActivate: [PermissionGuard],
     data: { permission: PERM.crm.leads.read },

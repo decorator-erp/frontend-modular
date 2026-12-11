@@ -11,7 +11,13 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  FormBuilder,
+  FormControl,
+  FormsModule,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
 import { ErrorHandlerService, friendly } from '@platform/http/error-handler.service';
@@ -46,9 +52,18 @@ import {
   PeraSkeletonComponent,
   PeraStatusBadgeComponent,
   PeraTextareaComponent,
+  PeraSegmentedComponent,
   RadioOption,
+  SegmentedOption,
   SelectOption,
 } from '@ds';
+import { LeadActivityComponent } from './lead-activity.component';
+import { LeadRailComponent } from './lead-rail.component';
+import {
+  LostReasonDialogComponent,
+  type LostReasonDialogData,
+} from './lost-reason-dialog.component';
+import { PIPELINE, canConvert } from './lead-meta';
 import {
   EXPERIENCE_KEYS,
   FINISHING_PURPOSE_KEYS,
@@ -80,9 +95,13 @@ const INTAKE_FIELD_MAP: Record<string, string> = {
   selector: 'app-crm-lead-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    FormsModule,
     ReactiveFormsModule,
     RouterLink,
     CanDirective,
+    LeadActivityComponent,
+    LeadRailComponent,
+    PeraSegmentedComponent,
     PeraAlertComponent,
     PeraButtonComponent,
     PeraCardComponent,
@@ -95,9 +114,9 @@ const INTAKE_FIELD_MAP: Record<string, string> = {
     PeraStatusBadgeComponent,
     PeraTextareaComponent,
   ],
-  host: { class: 'block p-4' },
+  host: { class: 'block p-4 md:p-6' },
   template: `
-    <div class="flex flex-col gap-5 max-w-[var(--w-form)]">
+    <div class="flex flex-col gap-5">
       <a
         [routerLink]="['/crm/leads']"
         class="fs-caption text-text-muted no-underline hover:underline"
@@ -169,6 +188,24 @@ const INTAKE_FIELD_MAP: Record<string, string> = {
                 >
               }
             </div>
+            <!-- CRM-R1 (option B): the pipeline as a stage bar; the current stage is filled. -->
+            <ol
+              class="m-0 p-1 list-none flex gap-1 rounded-full bg-surface-muted overflow-x-auto max-w-full"
+              data-testid="lead-stage-bar"
+              [attr.aria-label]="catalog.t('leads.colStatus')"
+            >
+              @for (st of pipeline; track st) {
+                <li
+                  class="px-3 py-1.5 rounded-full fs-label font-bold whitespace-nowrap"
+                  [class.bg-accent]="st === lead.status"
+                  [class.text-text-on-accent]="st === lead.status"
+                  [class.text-text-muted]="st !== lead.status"
+                  [attr.aria-current]="st === lead.status ? 'step' : null"
+                >
+                  {{ catalog.t(statusKey(st)) }}
+                </li>
+              }
+            </ol>
             @if (!store.isConverted()) {
               <div class="flex items-center gap-2 flex-wrap">
                 @if (store.statusTargets().length) {
@@ -191,6 +228,8 @@ const INTAKE_FIELD_MAP: Record<string, string> = {
                 <pera-button
                   *peraCan="PERM.crm.leads.convert"
                   variant="secondary"
+                  [disabled]="!convertible(lead)"
+                  [title]="convertible(lead) ? '' : catalog.t('leadRail.qualifyFirst')"
                   (click)="openConvert(lead)"
                   >{{ catalog.t('leads.convert') }}</pera-button
                 >
@@ -199,196 +238,234 @@ const INTAKE_FIELD_MAP: Record<string, string> = {
           </div>
         </pera-card>
 
-        <!-- intake -->
-        <pera-card padding="none">
-          <div class="flex items-center gap-2.5 px-4 py-3 border-b border-border">
-            <span class="fs-label uppercase tracking-wide font-semibold">{{
-              catalog.t('intake.section')
-            }}</span>
-            <span class="flex-1"></span>
-            @if (store.isConverted()) {
-              <pera-status-badge tone="neutral" [label]="catalog.t('intake.lockedChip')" />
+        <div class="grid gap-5 items-start lg:grid-cols-[minmax(0,1fr)_var(--w-rail)]">
+          <div class="flex flex-col gap-4 min-w-0">
+            <pera-segmented
+              class="self-start"
+              data-testid="lead-tabs"
+              [ngModel]="tab()"
+              (ngModelChange)="tab.set($any($event))"
+              [options]="tabOptions()"
+            />
+            @if (tab() === 'activity') {
+              <app-lead-activity
+                [leadId]="lead.id"
+                [people]="owners()"
+                [canLog]="!store.isConverted()"
+                [refresh]="historyTick()"
+              />
+            } @else {
+              <!-- intake -->
+              <pera-card padding="none">
+                <div class="flex items-center gap-2.5 px-4 py-3 border-b border-border">
+                  <span class="fs-label uppercase tracking-wide font-semibold">{{
+                    catalog.t('intake.section')
+                  }}</span>
+                  <span class="flex-1"></span>
+                  @if (store.isConverted()) {
+                    <pera-status-badge tone="neutral" [label]="catalog.t('intake.lockedChip')" />
+                  }
+                </div>
+
+                <form [formGroup]="form" class="p-4 flex flex-col gap-6">
+                  @if (store.isConverted()) {
+                    <pera-alert tone="info">{{ catalog.t('intake.lockedConverted') }}</pera-alert>
+                  }
+
+                  <!-- client info -->
+                  <section class="flex flex-col gap-3">
+                    <div class="flex items-center gap-2.5">
+                      <span class="w-3.5 h-px bg-accent"></span>
+                      <span class="fs-label uppercase tracking-wide font-semibold">{{
+                        catalog.t('intake.secClient')
+                      }}</span>
+                      <span class="fs-label text-text-muted italic">{{
+                        catalog.t('intake.clientInfoHint')
+                      }}</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
+                      <pera-form-field
+                        [label]="catalog.t('intake.fJobTitle')"
+                        [error]="errorOf('jobTitle')"
+                      >
+                        <pera-input formControlName="jobTitle" [error]="errorOf('jobTitle')" />
+                      </pera-form-field>
+                      <pera-form-field
+                        class="sm:col-span-2"
+                        [label]="catalog.t('intake.fResidence')"
+                        [hint]="catalog.t('intake.residenceNote')"
+                        [error]="errorOf('clientAddress')"
+                      >
+                        <pera-input
+                          formControlName="clientAddress"
+                          [error]="errorOf('clientAddress')"
+                        />
+                      </pera-form-field>
+                    </div>
+                  </section>
+
+                  <!-- sector -->
+                  <section class="flex flex-col gap-3">
+                    <div class="flex items-center gap-2.5">
+                      <span class="w-3.5 h-px bg-accent"></span>
+                      <span class="fs-label uppercase tracking-wide font-semibold">{{
+                        catalog.t('intake.fSector')
+                      }}</span>
+                    </div>
+                    <pera-form-field
+                      [label]="catalog.t('intake.fSector')"
+                      [error]="errorOf('projectSector')"
+                    >
+                      <pera-select
+                        formControlName="projectSector"
+                        [options]="sectorOptions()"
+                        [placeholder]="catalog.t('intake.selectSector')"
+                        [error]="errorOf('projectSector')"
+                      />
+                    </pera-form-field>
+                  </section>
+
+                  <!-- project details -->
+                  <section class="flex flex-col gap-3">
+                    <div class="flex items-center gap-2.5">
+                      <span class="w-3.5 h-px bg-accent"></span>
+                      <span class="fs-label uppercase tracking-wide font-semibold">{{
+                        catalog.t('intake.secProject')
+                      }}</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
+                      <pera-form-field
+                        class="sm:col-span-2"
+                        [label]="catalog.t('intake.fUnitAddress')"
+                        [error]="errorOf('unitAddress')"
+                      >
+                        <pera-input
+                          formControlName="unitAddress"
+                          [error]="errorOf('unitAddress')"
+                        />
+                      </pera-form-field>
+                      <pera-form-field
+                        [label]="catalog.t('brief.fArea')"
+                        [error]="errorOf('areaSqm')"
+                      >
+                        <pera-input
+                          type="number"
+                          formControlName="areaSqm"
+                          dir="ltr"
+                          [error]="errorOf('areaSqm')"
+                        />
+                      </pera-form-field>
+                    </div>
+                    <pera-form-field [label]="catalog.t('intake.usedDesignerBefore')">
+                      <pera-radio
+                        formControlName="usedDesignerBefore"
+                        [inline]="true"
+                        [options]="yesNoOptions()"
+                      />
+                    </pera-form-field>
+                    @if (usedBefore()) {
+                      <pera-form-field [label]="catalog.t('brief.fExperience')">
+                        <pera-radio
+                          formControlName="designerExperience"
+                          [inline]="true"
+                          [options]="experienceOptions()"
+                        />
+                      </pera-form-field>
+                    }
+                    @if (hasExperience()) {
+                      <pera-form-field
+                        [label]="catalog.t('intake.fReason')"
+                        [error]="errorOf('designerExperienceReason')"
+                      >
+                        <pera-textarea
+                          formControlName="designerExperienceReason"
+                          [rows]="2"
+                          [placeholder]="catalog.t('intake.reasonPh')"
+                        />
+                      </pera-form-field>
+                    }
+                    @if (designerRuleKey(); as ruleKey) {
+                      <pera-alert tone="warning">{{ catalog.t(ruleKey) }}</pera-alert>
+                    }
+                  </section>
+
+                  <!-- residential -->
+                  @if (isResidential()) {
+                    <section class="flex flex-col gap-3">
+                      <div class="flex items-center gap-2.5">
+                        <span class="w-3.5 h-px bg-accent"></span>
+                        <span class="fs-label uppercase tracking-wide font-semibold">{{
+                          catalog.t('intake.residentialSection')
+                        }}</span>
+                      </div>
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
+                        <pera-form-field [label]="catalog.t('intake.fUnit')">
+                          <pera-select
+                            formControlName="unitType"
+                            [options]="unitTypeOptions()"
+                            [placeholder]="catalog.t('intake.selectUnit')"
+                          />
+                        </pera-form-field>
+                        <pera-form-field [label]="catalog.t('intake.fCondition')">
+                          <pera-select
+                            formControlName="unitCondition"
+                            [options]="unitConditionOptions()"
+                            [placeholder]="catalog.t('intake.selectUnit')"
+                          />
+                        </pera-form-field>
+                        <pera-form-field [label]="catalog.t('intake.fLicense')">
+                          <pera-radio
+                            formControlName="isLicensed"
+                            [inline]="true"
+                            [options]="yesNoOptions()"
+                          />
+                        </pera-form-field>
+                        <pera-form-field [label]="catalog.t('intake.fTenure')">
+                          <pera-radio
+                            formControlName="isRented"
+                            [inline]="true"
+                            [options]="tenureOptions()"
+                          />
+                        </pera-form-field>
+                        <pera-form-field
+                          class="sm:col-span-2"
+                          [label]="catalog.t('brief.fFinishingPurpose')"
+                        >
+                          <pera-select
+                            formControlName="finishingPurpose"
+                            [options]="finishingOptions()"
+                            [placeholder]="catalog.t('intake.selectFinishing')"
+                          />
+                        </pera-form-field>
+                      </div>
+                    </section>
+                  }
+
+                  @if (serverAlert()) {
+                    <pera-alert tone="danger">{{ serverAlert() }}</pera-alert>
+                  }
+
+                  @if (!store.isConverted()) {
+                    <div class="flex justify-end" *peraCan="PERM.crm.leads.update">
+                      <pera-button
+                        variant="primary"
+                        [loading]="store.savingIntake()"
+                        (click)="save()"
+                        >{{ catalog.t('intake.save') }}</pera-button
+                      >
+                    </div>
+                  }
+                </form>
+              </pera-card>
             }
           </div>
-
-          <form [formGroup]="form" class="p-4 flex flex-col gap-6">
-            @if (store.isConverted()) {
-              <pera-alert tone="info">{{ catalog.t('intake.lockedConverted') }}</pera-alert>
-            }
-
-            <!-- client info -->
-            <section class="flex flex-col gap-3">
-              <div class="flex items-center gap-2.5">
-                <span class="w-3.5 h-px bg-accent"></span>
-                <span class="fs-label uppercase tracking-wide font-semibold">{{
-                  catalog.t('intake.secClient')
-                }}</span>
-                <span class="fs-label text-text-muted italic">{{
-                  catalog.t('intake.clientInfoHint')
-                }}</span>
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
-                <pera-form-field
-                  [label]="catalog.t('intake.fJobTitle')"
-                  [error]="errorOf('jobTitle')"
-                >
-                  <pera-input formControlName="jobTitle" [error]="errorOf('jobTitle')" />
-                </pera-form-field>
-                <pera-form-field
-                  class="sm:col-span-2"
-                  [label]="catalog.t('intake.fResidence')"
-                  [hint]="catalog.t('intake.residenceNote')"
-                  [error]="errorOf('clientAddress')"
-                >
-                  <pera-input formControlName="clientAddress" [error]="errorOf('clientAddress')" />
-                </pera-form-field>
-              </div>
-            </section>
-
-            <!-- sector -->
-            <section class="flex flex-col gap-3">
-              <div class="flex items-center gap-2.5">
-                <span class="w-3.5 h-px bg-accent"></span>
-                <span class="fs-label uppercase tracking-wide font-semibold">{{
-                  catalog.t('intake.fSector')
-                }}</span>
-              </div>
-              <pera-form-field
-                [label]="catalog.t('intake.fSector')"
-                [error]="errorOf('projectSector')"
-              >
-                <pera-select
-                  formControlName="projectSector"
-                  [options]="sectorOptions()"
-                  [placeholder]="catalog.t('intake.selectSector')"
-                  [error]="errorOf('projectSector')"
-                />
-              </pera-form-field>
-            </section>
-
-            <!-- project details -->
-            <section class="flex flex-col gap-3">
-              <div class="flex items-center gap-2.5">
-                <span class="w-3.5 h-px bg-accent"></span>
-                <span class="fs-label uppercase tracking-wide font-semibold">{{
-                  catalog.t('intake.secProject')
-                }}</span>
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
-                <pera-form-field
-                  class="sm:col-span-2"
-                  [label]="catalog.t('intake.fUnitAddress')"
-                  [error]="errorOf('unitAddress')"
-                >
-                  <pera-input formControlName="unitAddress" [error]="errorOf('unitAddress')" />
-                </pera-form-field>
-                <pera-form-field [label]="catalog.t('brief.fArea')" [error]="errorOf('areaSqm')">
-                  <pera-input
-                    type="number"
-                    formControlName="areaSqm"
-                    dir="ltr"
-                    [error]="errorOf('areaSqm')"
-                  />
-                </pera-form-field>
-              </div>
-              <pera-form-field [label]="catalog.t('intake.usedDesignerBefore')">
-                <pera-radio
-                  formControlName="usedDesignerBefore"
-                  [inline]="true"
-                  [options]="yesNoOptions()"
-                />
-              </pera-form-field>
-              @if (usedBefore()) {
-                <pera-form-field [label]="catalog.t('brief.fExperience')">
-                  <pera-radio
-                    formControlName="designerExperience"
-                    [inline]="true"
-                    [options]="experienceOptions()"
-                  />
-                </pera-form-field>
-              }
-              @if (hasExperience()) {
-                <pera-form-field
-                  [label]="catalog.t('intake.fReason')"
-                  [error]="errorOf('designerExperienceReason')"
-                >
-                  <pera-textarea
-                    formControlName="designerExperienceReason"
-                    [rows]="2"
-                    [placeholder]="catalog.t('intake.reasonPh')"
-                  />
-                </pera-form-field>
-              }
-              @if (designerRuleKey(); as ruleKey) {
-                <pera-alert tone="warning">{{ catalog.t(ruleKey) }}</pera-alert>
-              }
-            </section>
-
-            <!-- residential -->
-            @if (isResidential()) {
-              <section class="flex flex-col gap-3">
-                <div class="flex items-center gap-2.5">
-                  <span class="w-3.5 h-px bg-accent"></span>
-                  <span class="fs-label uppercase tracking-wide font-semibold">{{
-                    catalog.t('intake.residentialSection')
-                  }}</span>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
-                  <pera-form-field [label]="catalog.t('intake.fUnit')">
-                    <pera-select
-                      formControlName="unitType"
-                      [options]="unitTypeOptions()"
-                      [placeholder]="catalog.t('intake.selectUnit')"
-                    />
-                  </pera-form-field>
-                  <pera-form-field [label]="catalog.t('intake.fCondition')">
-                    <pera-select
-                      formControlName="unitCondition"
-                      [options]="unitConditionOptions()"
-                      [placeholder]="catalog.t('intake.selectUnit')"
-                    />
-                  </pera-form-field>
-                  <pera-form-field [label]="catalog.t('intake.fLicense')">
-                    <pera-radio
-                      formControlName="isLicensed"
-                      [inline]="true"
-                      [options]="yesNoOptions()"
-                    />
-                  </pera-form-field>
-                  <pera-form-field [label]="catalog.t('intake.fTenure')">
-                    <pera-radio
-                      formControlName="isRented"
-                      [inline]="true"
-                      [options]="tenureOptions()"
-                    />
-                  </pera-form-field>
-                  <pera-form-field
-                    class="sm:col-span-2"
-                    [label]="catalog.t('brief.fFinishingPurpose')"
-                  >
-                    <pera-select
-                      formControlName="finishingPurpose"
-                      [options]="finishingOptions()"
-                      [placeholder]="catalog.t('intake.selectFinishing')"
-                    />
-                  </pera-form-field>
-                </div>
-              </section>
-            }
-
-            @if (serverAlert()) {
-              <pera-alert tone="danger">{{ serverAlert() }}</pera-alert>
-            }
-
-            @if (!store.isConverted()) {
-              <div class="flex justify-end" *peraCan="PERM.crm.leads.update">
-                <pera-button variant="primary" [loading]="store.savingIntake()" (click)="save()">{{
-                  catalog.t('intake.save')
-                }}</pera-button>
-              </div>
-            }
-          </form>
-        </pera-card>
+          <app-lead-rail
+            [lead]="lead"
+            [intake]="store.intake()"
+            (changed)="reloadAll()"
+            (convert)="openConvert(lead)"
+          />
+        </div>
       }
     </div>
   `,
@@ -411,7 +488,17 @@ export class CrmLeadDetailComponent {
    * `GET /api/employees/{id}` (EmployeeEndpoints.cs:47-52, `employees.read` — the list's own claim),
    * so an inactive owner still resolves; the active-only list read missed them.
    */
-  private readonly owners = signal<Record<string, string>>({});
+  protected readonly owners = signal<Record<string, string>>({});
+
+  /** CRM-R1 (option B): Activity is the record's default view; Intake holds the questionnaire. */
+  readonly tab = signal<'activity' | 'intake'>('activity');
+  protected readonly tabOptions = computed<SegmentedOption[]>(() => [
+    { value: 'activity', label: this.catalog.t('leadAct.tabActivity') },
+    { value: 'intake', label: this.catalog.t('leadAct.tabIntake') },
+  ]);
+  protected readonly pipeline = PIPELINE;
+  /** Bumped after any change to the lead so the history reloads. */
+  protected readonly historyTick = signal(0);
   /** Owner ids already looked up (FINDING-P2-14) — recorded before the request goes out. */
   private readonly ownerLookups = new Set<string>();
 
@@ -561,7 +648,7 @@ export class CrmLeadDetailComponent {
     });
 
     this.statusControl.valueChanges.pipe(takeUntilDestroyed()).subscribe((v) => {
-      if (v) this.changeStatus(Number(v) as LeadStatus);
+      if (v) void this.changeStatus(Number(v) as LeadStatus);
     });
 
     effect(() => {
@@ -655,12 +742,37 @@ export class CrmLeadDetailComponent {
     return this.owners()[ownerId] ?? '—';
   }
 
-  changeStatus(status: LeadStatus): void {
+  protected convertible(lead: CrmLead): boolean {
+    return canConvert(lead);
+  }
+
+  /** The lead and its history, after a change made in the rail. */
+  reloadAll(): void {
+    this.store.load(this.leadId());
+    this.historyTick.update((n) => n + 1);
+  }
+
+  async changeStatus(status: LeadStatus): Promise<void> {
     const id = this.leadId();
+    // CRM-R1: losing a lead asks why; the dialog saves the move itself.
+    if (status === LeadStatus.Unqualified) {
+      this.statusControl.setValue(null, { emitEvent: false });
+      const lead = this.store.lead();
+      const data: LostReasonDialogData = {
+        leadId: id,
+        leadName: lead ? `${lead.firstName} ${lead.lastName}` : '',
+      };
+      const saved = await this.modal
+        .open<boolean>(LostReasonDialogComponent, { size: 'sm', data })
+        .afterClosed();
+      if (saved) this.reloadAll();
+      return;
+    }
     this.store.changeStatus(id, status, {
       onSuccess: () => {
         this.statusControl.setValue(null, { emitEvent: false });
         this.toast.show({ tone: 'success', message: this.catalog.t('lead.statusChanged') });
+        this.historyTick.update((n) => n + 1);
       },
       onError: (parsed) => {
         this.statusControl.setValue(null, { emitEvent: false });

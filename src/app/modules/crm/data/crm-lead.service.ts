@@ -4,7 +4,7 @@ import { map } from 'rxjs/operators';
 import { ApiService } from '@platform/http/api.service';
 import { handled } from '@platform/http/handled-errors';
 import type { PagedResult } from '@platform/types';
-import { LeadSource, LeadStatus } from '../model/crm-enums';
+import { LeadActivityKind, LeadSource, LeadStatus, ProjectSector } from '../model/crm-enums';
 import type {
   CrmClientOption,
   CrmLeadStatusCounts,
@@ -26,6 +26,41 @@ export interface CrmLead {
   notes: string | null;
   convertedClientId: string | null;
   convertedAtUtc: string | null;
+  /** CRM-R1: when the lead arrived. */
+  createdAtUtc: string | null;
+  /** CRM-R1: why a lost (Unqualified) lead was lost. */
+  lostReason: string | null;
+  /** CRM-R1: when someone should contact the lead next; `null` = nothing planned. */
+  nextFollowUpAtUtc: string | null;
+  /** CRM-R1: the project the lead became. */
+  convertedProjectId: string | null;
+  /** CRM-R1: the intake's sector, when one is saved. */
+  sector: ProjectSector | null;
+  /** CRM-R1: how many of the six core intake questions are answered (0–6). */
+  intakeAnswered: number;
+}
+
+/** CRM-R1: the six core intake questions `intakeAnswered` counts out of. */
+export const INTAKE_QUESTION_COUNT = 6;
+
+/** CRM-R1: one entry in a lead's history (`GET /{id}/activities`, newest first). */
+export interface CrmLeadActivity {
+  id: string;
+  kind: LeadActivityKind;
+  body: string | null;
+  fromStatus: LeadStatus | null;
+  toStatus: LeadStatus | null;
+  followUpAtUtc: string | null;
+  actorEmployeeId: string | null;
+  createdAtUtc: string;
+}
+
+/** CRM-R1: what an unfinished conversion already created (`GET/PUT /{id}/conversion`). */
+export interface CrmLeadConversionProgress {
+  clientId: string | null;
+  projectId: string | null;
+  scopeConfirmed: boolean;
+  siteId: string | null;
 }
 
 /**
@@ -36,9 +71,24 @@ export interface CrmLeadSearchOptions {
   pageNumber?: number;
   pageSize?: number;
   status?: LeadStatus;
+  /** CRM-R1: any of these statuses (the filter bar's multi-select). */
+  statuses?: LeadStatus[];
   ownerId?: string;
   search?: string;
+  /** CRM-R1: only leads with no owner. */
+  unassigned?: boolean;
+  source?: LeadSource;
+  sector?: ProjectSector;
+  /** CRM-R1: open leads whose next follow-up is at or before this instant (ISO). */
+  followUpDueBefore?: string;
+  convertedClientId?: string;
 }
+
+/** CRM-R1: the filters `statusCounts()` shares with `search()` (everything but status and paging). */
+export type CrmLeadCountOptions = Omit<
+  CrmLeadSearchOptions,
+  'pageNumber' | 'pageSize' | 'status' | 'statuses'
+>;
 
 export interface CreateLeadRequest {
   firstName: string;
@@ -73,6 +123,8 @@ export interface UpdateLeadRequest {
  */
 export interface ConvertLeadRequest {
   existingClientId: string;
+  /** CRM-R1: the project the conversion created; the lead keeps a link to it. */
+  projectId?: string | null;
 }
 
 /**
@@ -107,8 +159,65 @@ export class CrmLeadService extends ApiService {
    * shows its localized catalog toast for every caller (FINDING-P2-24); 0 and 5xx stay with
    * `errorInterceptor`.
    */
-  updateStatus(id: string, status: LeadStatus): Observable<void> {
-    return this.put<void>(`/crm/leads/${id}/status`, { status }, { context: handled(403) });
+  updateStatus(id: string, status: LeadStatus, lostReason?: string | null): Observable<void> {
+    return this.put<void>(
+      `/crm/leads/${id}/status`,
+      { status, lostReason: lostReason ?? null },
+      { context: handled(403) },
+    );
+  }
+
+  /** CRM-R1: `PUT /{id}/follow-up { atUtc }` → `204`; `null` clears it. Logged in the lead's history. */
+  setFollowUp(id: string, atUtc: string | null): Observable<void> {
+    return this.put<void>(`/crm/leads/${id}/follow-up`, { atUtc });
+  }
+
+  /** CRM-R1: `GET /{id}/activities` → the lead's history, newest first. */
+  activities(id: string): Observable<CrmLeadActivity[]> {
+    return this.get<unknown>(`/crm/leads/${id}/activities`).pipe(
+      map((r) =>
+        this.unwrapArray<unknown>(r).map((a) => ({
+          id: this.field<string>(a, 'id') ?? '',
+          kind: this.field<number>(a, 'kind') ?? LeadActivityKind.Note,
+          body: this.field<string | null>(a, 'body') ?? null,
+          fromStatus: this.field<number | null>(a, 'fromStatus') ?? null,
+          toStatus: this.field<number | null>(a, 'toStatus') ?? null,
+          followUpAtUtc: this.field<string | null>(a, 'followUpAtUtc') ?? null,
+          actorEmployeeId: this.field<string | null>(a, 'actorEmployeeId') ?? null,
+          createdAtUtc: this.field<string>(a, 'createdAtUtc') ?? '',
+        })),
+      ),
+    );
+  }
+
+  /** CRM-R1: `POST /{id}/activities { kind, body }` → `201 { activityId }` — a note, call or meeting. */
+  logActivity(id: string, kind: LeadActivityKind, body: string): Observable<string> {
+    return this.post<unknown>(`/crm/leads/${id}/activities`, { kind, body }).pipe(
+      map((r) => this.unwrapId(r, 'activityId')),
+    );
+  }
+
+  /** CRM-R1: `GET /{id}/conversion` → what an unfinished conversion already created. */
+  conversionProgress(id: string): Observable<CrmLeadConversionProgress> {
+    return this.get<unknown>(`/crm/leads/${id}/conversion`).pipe(
+      map((r) => {
+        const p = this.unwrap(r);
+        return {
+          clientId: this.field<string | null>(p, 'clientId') ?? null,
+          projectId: this.field<string | null>(p, 'projectId') ?? null,
+          scopeConfirmed: this.field<boolean>(p, 'scopeConfirmed') ?? false,
+          siteId: this.field<string | null>(p, 'siteId') ?? null,
+        };
+      }),
+    );
+  }
+
+  /**
+   * CRM-R1: `PUT /{id}/conversion` → `204`. Records each step's id the moment it exists, so a retry from any
+   * browser resumes; a different id for a step that already has one is 409 `crm.leads.ConversionProgressConflict`.
+   */
+  saveConversionProgress(id: string, progress: CrmLeadConversionProgress): Observable<void> {
+    return this.put<void>(`/crm/leads/${id}/conversion`, progress);
   }
 
   /**
@@ -129,6 +238,8 @@ export class CrmLeadService extends ApiService {
   convert(id: string, request: ConvertLeadRequest): Observable<{ clientId: string }> {
     return this.post<unknown>(`/crm/leads/${id}/convert`, {
       existingClientId: request.existingClientId,
+      // CRM-R1: the project the wizard created, when there is one.
+      ...(request.projectId ? { projectId: request.projectId } : {}),
     }).pipe(map((r) => ({ clientId: this.unwrapId(r, 'clientId') })));
   }
 
@@ -160,8 +271,8 @@ export class CrmLeadService extends ApiService {
       pageNumber: options?.pageNumber ?? 1,
       pageSize,
       status: options?.status,
-      ownerId: options?.ownerId,
-      search: options?.search?.trim(),
+      statuses: options?.statuses?.length ? options.statuses : undefined,
+      ...this.filterParams(options),
     }).pipe(map((r) => this.normalizePage(r, pageSize)));
   }
 
@@ -169,11 +280,8 @@ export class CrmLeadService extends ApiService {
    * `GET /status-counts?ownerId&search` → one count per status (`CrmLeadEndpoints.cs:71-77`),
    * under the same owner and search filters as `search()` (009b #2).
    */
-  statusCounts(options?: { ownerId?: string; search?: string }): Observable<CrmLeadStatusCounts> {
-    return this.get<unknown>('/crm/leads/status-counts', {
-      ownerId: options?.ownerId,
-      search: options?.search?.trim(),
-    }).pipe(
+  statusCounts(options?: CrmLeadCountOptions): Observable<CrmLeadStatusCounts> {
+    return this.get<unknown>('/crm/leads/status-counts', this.filterParams(options)).pipe(
       map((r) => {
         const c = this.unwrap(r);
         const n = (key: string) => this.field<number>(c, key) ?? 0;
@@ -219,6 +327,19 @@ export class CrmLeadService extends ApiService {
     );
   }
 
+  /** CRM-R1: the query-string filters the list and its counts share. */
+  private filterParams(o?: CrmLeadCountOptions) {
+    return {
+      ownerId: o?.ownerId,
+      search: o?.search?.trim() || undefined,
+      unassigned: o?.unassigned || undefined,
+      source: o?.source,
+      sector: o?.sector,
+      followUpDueBefore: o?.followUpDueBefore,
+      convertedClientId: o?.convertedClientId,
+    };
+  }
+
   private normalizePage(response: unknown, requestedPageSize: number): PagedResult<CrmLead> {
     const page = this.unwrap(response);
     const items = this.unwrapArray<unknown>(page).map((l) => this.normalizeLead(l));
@@ -253,6 +374,12 @@ export class CrmLeadService extends ApiService {
       notes: this.field<string | null>(source, 'notes') ?? null,
       convertedClientId: this.field<string | null>(source, 'convertedClientId') ?? null,
       convertedAtUtc: this.field<string | null>(source, 'convertedAtUtc') ?? null,
+      createdAtUtc: this.field<string | null>(source, 'createdAtUtc') ?? null,
+      lostReason: this.field<string | null>(source, 'lostReason') ?? null,
+      nextFollowUpAtUtc: this.field<string | null>(source, 'nextFollowUpAtUtc') ?? null,
+      convertedProjectId: this.field<string | null>(source, 'convertedProjectId') ?? null,
+      sector: this.field<number | null>(source, 'sector') ?? null,
+      intakeAnswered: this.field<number>(source, 'intakeAnswered') ?? 0,
     };
   }
 }

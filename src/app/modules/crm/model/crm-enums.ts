@@ -94,6 +94,16 @@ export enum LeadStatus {
   Converted = 5,
 }
 
+/** CRM-R1: what a lead activity row records (`Crm.Contracts.LeadActivityKind`). */
+export enum LeadActivityKind {
+  Note = 1,
+  Call = 2,
+  Meeting = 3,
+  StatusChanged = 4,
+  FollowUpSet = 5,
+  Converted = 6,
+}
+
 export enum LeadSource {
   Website = 1,
   Referral = 2,
