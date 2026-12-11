@@ -15,12 +15,16 @@ const STATS: { key: RollupStatus; label: string; dot: string }[] = [
 
 /**
  * Stage progress rollup — the `.pnl` "Stage progress" block from the DMS Stage
- * Detail design: a weighted-by-points headline, a four-segment bar
+ * Detail design: a task-count headline, a four-segment bar
  * (done / in progress / pending / rejected) and a five-cell status stat grid.
  * Clicking a stat emits `(filterPick)` so the page can drive the task table.
  *
  * **Batch 4b**: owns its own styling; the panel chrome comes from
  * `dms-stage-chrome`.
+ *
+ * The headline counts tasks, not weight points, and leaves cancelled tasks out, the same rule the
+ * backend's stage counters use (`StageCounters`). It used to divide weight points by a total that
+ * still held cancelled tasks, so the stage page and the stage list showed different numbers.
  */
 @Component({
   selector: 'app-dms-stage-progress',
@@ -29,7 +33,7 @@ const STATS: { key: RollupStatus; label: string; dot: string }[] = [
     <div [class]="PNL">
       <div [class]="PNL_H">
         <div [class]="PNL_H_T">
-          Stage progress <span [class]="PNL_H_C">weighted by task points</span>
+          Stage progress <span [class]="PNL_H_C">cancelled tasks not counted</span>
         </div>
       </div>
 
@@ -38,16 +42,15 @@ const STATS: { key: RollupStatus; label: string; dot: string }[] = [
           {{ progPct() }}<span class="fs-body-sm text-text-muted font-normal ms-0.5">%</span>
         </div>
         <div class="fs-label text-text-muted text-end tabular-nums">
-          {{ doneWeight() }} of {{ totalWeight() }} pts complete<br />{{ total() }} tasks ·
-          {{ count('Completed') }} done
+          {{ count('Completed') }} of {{ total() }} tasks done
         </div>
       </div>
 
       <div class="h-2.5 flex mx-4 border border-border bg-surface-muted overflow-hidden">
-        <span class="h-full bg-success" [style.width.%]="weightPct('Completed')"></span>
-        <span class="h-full bg-info" [style.width.%]="weightPct('InProgress')"></span>
-        <span class="h-full bg-pending" [style.width.%]="weightPct('PendingApproval')"></span>
-        <span class="h-full bg-danger" [style.width.%]="weightPct('Rejected')"></span>
+        <span class="h-full bg-success" [style.width.%]="share('Completed')"></span>
+        <span class="h-full bg-info" [style.width.%]="share('InProgress')"></span>
+        <span class="h-full bg-pending" [style.width.%]="share('PendingApproval')"></span>
+        <span class="h-full bg-danger" [style.width.%]="share('Rejected')"></span>
       </div>
 
       <div class="grid grid-cols-3 sm:grid-cols-5 border-t border-border mt-3.5 bg-border gap-px">
@@ -80,28 +83,21 @@ export class DmsStageProgressComponent {
   protected readonly PNL_H_T = PNL_H_T;
   protected readonly PNL_H_C = PNL_H_C;
 
-  protected readonly total = computed(() => this.tasks().length);
-  protected readonly totalWeight = computed(() =>
-    this.tasks().reduce((a, t) => a + (t.weight || 0), 0),
+  /** Every task except cancelled ones — the backend's `TotalTasks`. */
+  protected readonly total = computed(
+    () => this.tasks().filter((t) => t.status !== 'Cancelled').length,
   );
-  protected readonly doneWeight = computed(() => this.weightOf('Completed'));
   protected readonly progPct = computed(() => {
-    const tw = this.totalWeight();
-    return tw ? Math.round((this.doneWeight() / tw) * 100) : 0;
+    const total = this.total();
+    return total ? Math.round((this.count('Completed') / total) * 100) : 0;
   });
 
   protected count(status: ProjectTaskStatus): number {
     return this.tasks().filter((t) => t.status === status).length;
   }
 
-  protected weightPct(status: RollupStatus): number {
-    const tw = this.totalWeight();
-    return tw ? (this.weightOf(status) / tw) * 100 : 0;
-  }
-
-  private weightOf(status: RollupStatus): number {
-    return this.tasks()
-      .filter((t) => t.status === status)
-      .reduce((a, t) => a + (t.weight || 0), 0);
+  protected share(status: RollupStatus): number {
+    const total = this.total();
+    return total ? (this.count(status) / total) * 100 : 0;
   }
 }

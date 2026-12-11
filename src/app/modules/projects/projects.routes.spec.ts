@@ -1,3 +1,4 @@
+import { MyWorkPageComponent } from './ui/my-work/my-work-page.component';
 import { PermissionGuard } from '@platform/auth/permission.guard';
 import { projectsRoutes } from './projects.routes';
 import { ProjectGrantGuard } from './project-grant.guard';
@@ -20,10 +21,11 @@ import { isCatalogKey } from '@platform/i18n/catalog.service';
 describe('projectsRoutes', () => {
   const route = (path: string) => projectsRoutes.find((r) => r.path === path);
 
-  it('holds exactly the eight old entries, in the old order, then the scope-of-work route, then the crmp routes', () => {
+  it('holds exactly the eight old entries, in the old order, plus My work, then the scope-of-work route, then the crmp routes', () => {
     expect(projectsRoutes.map((r) => r.path)).toEqual([
       'projects',
       'projects/new',
+      'tasks',
       'projects/shared-with-me',
       'projects/:id',
       'projects/:projectId/stages/:stageId',
@@ -54,6 +56,8 @@ describe('projectsRoutes', () => {
     // UI-1: the list needs project.read, the create page project.create.
     ['projects', 'project.read', 'route.projects', ProjectsListComponent],
     ['projects/new', 'project.create', 'route.newProject', ProjectCreateComponent],
+    // Tasks B: My work reads GET /api/tasks/mine (stage_tasks.read).
+    ['tasks', 'stage_tasks.read', 'route.myWork', MyWorkPageComponent],
     [
       'dms/projects/:projectId/tasks/:taskId',
       'dms.task_detail.view',
@@ -121,7 +125,7 @@ describe('projectsRoutes', () => {
     const crumbs = projectsRoutes
       .map((r) => r.data?.['breadcrumb'] as string | undefined)
       .filter((c): c is string => !!c);
-    expect(crumbs.length).toBe(13); // 8 + crmp P-1 members, P-3 tasks, P-7 teams, P1-B access, shared
+    expect(crumbs.length).toBe(14); // 8 + crmp P-1 members, P-3 tasks, P-7 teams, P1-B access, shared, My work
     for (const crumb of crumbs) {
       expect(isCatalogKey(crumb)).toBe(true);
       if (!isCatalogKey(crumb)) continue;

@@ -33,7 +33,8 @@ export const NAV_SECTIONS: NavSection[] = [
         route: '/projects/shared-with-me',
         when: 'accessGrants',
       },
-      { label: 'Leads', icon: 'users', route: '/crm/leads', capability: 'crm.leads.read' },
+      // Tasks B: the caller's open tasks across projects.
+      { label: 'My tasks', icon: 'check', route: '/tasks', capability: 'stage_tasks.read' },
       // sites (NEW-FEATURE-1, spec §6 edit 3): the icon set has no 'ruler' — 'folder' instead.
       {
         label: 'Site surveys',
@@ -44,11 +45,22 @@ export const NAV_SECTIONS: NavSection[] = [
       },
     ],
   },
+  // CRM-R1: one CRM section — the day's work, the pipeline, the client book and the approvals inbox —
+  // instead of Leads under Operations and Clients under Admin.
+  {
+    title: 'CRM',
+    items: [
+      { label: 'Today', icon: 'home', route: '/crm/today', capability: 'crm.leads.read' },
+      { label: 'Leads', icon: 'users', route: '/crm/leads', capability: 'crm.leads.read' },
+      { label: 'Clients', icon: 'user', route: '/clients', capability: 'clients.read' },
+      { label: 'My work', icon: 'inbox', route: '/crm/my-work', capability: 'crm.briefs.read' },
+      { label: 'Approvals', icon: 'file-text', route: '/approvals', capability: 'approvals.read' },
+    ],
+  },
   {
     title: 'Admin',
     items: [
       { label: 'Employees', icon: 'users', route: '/employees', capability: 'employees.read' },
-      { label: 'Clients', icon: 'user', route: '/clients', capability: 'clients.read' },
       {
         label: 'Departments',
         icon: 'inbox',

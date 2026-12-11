@@ -15,7 +15,7 @@ describe('crmPages — the lazy loaders app.routes.ts routes through', () => {
   it('resolves the routes loader to crmRoutes and its 12 children (LC-1 added the convert wizard)', async () => {
     const routes = await crmPages.routes();
     expect(routes).toBe(crmRoutes);
-    expect(routes).toHaveLength(12);
+    expect(routes).toHaveLength(13); // CRM-R1 added the Today desk
   });
 
   it('crmp P2-B: the Client portal tab reads with crm.portal.manage OR clients.read', async () => {

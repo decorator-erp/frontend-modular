@@ -1,7 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { CatalogService } from '@platform/i18n/catalog.service';
 import type { CatalogCategory } from '../../../model';
-import { PeraEmptyComponent, PeraStatusBadgeComponent, StatusBadgeTone } from '@ds';
+import {
+  PeraEmptyComponent,
+  PeraStatusBadgeComponent,
+  PeraSwatchComponent,
+  StatusBadgeTone,
+} from '@ds';
 import { CatalogStore } from '../../../stores/catalog.store';
 import { branchRuleBadge } from '../../catalog-rule-badge';
 
@@ -15,7 +20,7 @@ import { branchRuleBadge } from '../../catalog-rule-badge';
 @Component({
   selector: 'app-crm-catalog-children-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PeraStatusBadgeComponent, PeraEmptyComponent],
+  imports: [PeraStatusBadgeComponent, PeraEmptyComponent, PeraSwatchComponent],
   template: `
     @if (categories().length === 0) {
       <pera-empty [title]="catalog.t('cat.noChildren')" icon="folder" />
@@ -28,39 +33,45 @@ import { branchRuleBadge } from '../../catalog-rule-badge';
           >
             <button
               type="button"
-              class="flex-1 min-w-0 flex flex-col gap-2 text-start px-4 py-3 hover:bg-surface-muted"
+              class="flex-1 min-w-0 flex items-start gap-3 text-start px-4 py-3 hover:bg-surface-muted"
               (click)="open.emit(category)"
             >
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="fs-body font-medium text-text truncate" dir="auto">{{
-                  name(category)
-                }}</span>
-                @if (ruleTone(category); as rule) {
-                  <pera-status-badge [tone]="rule.tone" [label]="rule.label" [dot]="false" />
-                }
-                @if (category.isRequired) {
-                  <pera-status-badge
-                    tone="error"
-                    [label]="catalog.t('cat.ruleRequired')"
-                    [dot]="false"
-                  />
-                }
-                <span class="font-mono fs-micro text-text-muted ms-auto">{{ category.code }}</span>
-              </div>
+              <!-- Catalog A: a stand-in thumbnail until categories carry images. -->
+              <pera-swatch [seed]="category.id" [label]="name(category)" size="md" />
+              <div class="flex-1 min-w-0 flex flex-col gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="fs-body font-medium text-text truncate" dir="auto">{{
+                    name(category)
+                  }}</span>
+                  @if (ruleTone(category); as rule) {
+                    <pera-status-badge [tone]="rule.tone" [label]="rule.label" [dot]="false" />
+                  }
+                  @if (category.isRequired) {
+                    <pera-status-badge
+                      tone="error"
+                      [label]="catalog.t('cat.ruleRequired')"
+                      [dot]="false"
+                    />
+                  }
+                  <span class="font-mono fs-micro text-text-muted ms-auto">{{
+                    category.code
+                  }}</span>
+                </div>
 
-              <div class="flex items-center gap-1.5 flex-wrap">
-                @for (gc of preview(category); track gc.id) {
-                  <span
-                    class="fs-micro px-1.5 py-0.5 rounded bg-surface-muted text-text-secondary"
-                    >{{ name(gc) }}</span
-                  >
-                }
-                @if (overflow(category) > 0) {
-                  <span class="fs-micro text-text-muted">+{{ overflow(category) }}</span>
-                }
-                @if (preview(category).length === 0) {
-                  <span class="fs-micro text-text-muted">{{ catalog.t('cat.emptyBranch') }}</span>
-                }
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  @for (gc of preview(category); track gc.id) {
+                    <span
+                      class="fs-micro px-1.5 py-0.5 rounded bg-surface-muted text-text-secondary"
+                      >{{ name(gc) }}</span
+                    >
+                  }
+                  @if (overflow(category) > 0) {
+                    <span class="fs-micro text-text-muted">+{{ overflow(category) }}</span>
+                  }
+                  @if (preview(category).length === 0) {
+                    <span class="fs-micro text-text-muted">{{ catalog.t('cat.emptyBranch') }}</span>
+                  }
+                </div>
               </div>
             </button>
           </li>

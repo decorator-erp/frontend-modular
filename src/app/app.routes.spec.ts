@@ -187,8 +187,8 @@ describe('app.routes — the 004 shell skeleton', () => {
   // projects/:id/scope-of-work. crmp: +3 projects/:id/members, /tasks, /teams (P-1, P-3, P-7).
   // sites (NEW-FEATURE-1): +1 sites loadChildren. crmp P1-B: +1 projects/:id/access,
   // +1 projects/shared-with-me. sync F1: +1 library/stage-templates/:id. sync F3: +1
-  // library/file-templates. DB-1: +1 dashboard.
-  const EXPECTED_SHELL_CHILDREN_AT_009 = 40;
+  // library/file-templates. DB-1: +1 dashboard. Tasks B: +1 tasks (My tasks).
+  const EXPECTED_SHELL_CHILDREN_AT_009 = 41;
 
   it('has exactly the expected number of real (non-stub) shell children', () => {
     expect(shellChildren()).toHaveLength(EXPECTED_SHELL_CHILDREN_AT_009);

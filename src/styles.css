@@ -47,6 +47,15 @@
   --color-sidebar-active: var(--sidebar-active-bg);
   --color-sidebar-active-text: var(--sidebar-active-text);
   --color-sidebar-strong: var(--sidebar-strong);
+  /* WM-1 light navigation sidebar: bg-nav, text-nav-text, bg-nav-active… */
+  --color-nav: var(--nav-bg);
+  --color-nav-text: var(--nav-text);
+  --color-nav-muted: var(--nav-muted);
+  --color-nav-hover: var(--nav-hover);
+  --color-nav-line: var(--nav-line);
+  --color-nav-active: var(--nav-active-bg);
+  --color-nav-active-text: var(--nav-active-text);
+  --color-nav-strong: var(--nav-strong);
   --color-brand: var(--brand);
   --color-on-brand: var(--on-brand);
 

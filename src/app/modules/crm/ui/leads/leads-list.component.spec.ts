@@ -24,7 +24,10 @@ function make() {
     providers: [
       provideRouter([]),
       { provide: CrmLeadService, useValue: leads },
-      { provide: EmployeeService, useValue: { listPaged: () => of({ items: [] }) } },
+      {
+        provide: EmployeeService,
+        useValue: { listPaged: () => of({ items: [] }), getMe: () => of({ id: 'E1' }) },
+      },
     ],
   });
   const component = TestBed.createComponent(CrmLeadsListComponent).componentInstance;
@@ -50,6 +53,31 @@ describe('CrmLeadsListComponent — status pills (009b #2)', () => {
 
     expect(leads.search).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'mo' }));
     expect(leads.statusCounts).toHaveBeenLastCalledWith({ search: 'mo' });
+  });
+});
+
+describe('CrmLeadsListComponent — Ocean Studio pills and preview (OS-6)', () => {
+  it('shows All plus one pill per status, and a pill sets the server-side status filter', () => {
+    const { component, leads } = make();
+    component.ngOnInit();
+    const pills = component.pills();
+    expect(pills.map((p) => p.count)).toEqual([9, 1, 2, 3, 1, 2]);
+    expect(pills[0].active).toBe(true);
+
+    component.pickStatus(String(LeadStatus.Qualified));
+    expect(leads.search).toHaveBeenLastCalledWith(
+      expect.objectContaining({ statuses: [LeadStatus.Qualified] }),
+    );
+    expect(component.pills().find((p) => p.active)?.value).toBe(String(LeadStatus.Qualified));
+
+    // CRM-R1: a second pick adds to the filter (it used to keep only the last one).
+    component.pickStatus(String(LeadStatus.New));
+    expect(leads.search).toHaveBeenLastCalledWith(
+      expect.objectContaining({ statuses: [LeadStatus.Qualified, LeadStatus.New] }),
+    );
+
+    component.pickStatus('');
+    expect(leads.search).toHaveBeenLastCalledWith(expect.objectContaining({ statuses: [] }));
   });
 });
 

@@ -116,7 +116,14 @@ function setup() {
     confirm: vi.fn(track('scope.confirm', () => of({ createdStageIds: ['S1', 'S2'] }))),
   };
   const sites = { createDraft: vi.fn(track('site.create', () => of('SITE1'))) };
-  const leads = { convert: vi.fn(track('lead.convert', () => of('C1'))) };
+  const leads = {
+    convert: vi.fn(track('lead.convert', () => of('C1'))),
+    // CRM-R1: the server-side progress the runner resumes from and records each step in.
+    conversionProgress: vi.fn(() =>
+      of({ clientId: null, projectId: null, scopeConfirmed: false, siteId: null }),
+    ),
+    saveConversionProgress: vi.fn(() => of(undefined)),
+  };
   TestBed.configureTestingModule({
     providers: [
       LeadConvertRunner,
@@ -193,7 +200,7 @@ describe('LeadConvertRunner (LC-1)', () => {
       'P1',
       expect.objectContaining({ address: 'New Cairo', areaSqm: 240 }),
     );
-    expect(leads.convert).toHaveBeenCalledWith('L1', { existingClientId: 'C1' });
+    expect(leads.convert).toHaveBeenCalledWith('L1', { existingClientId: 'C1', projectId: 'P1' });
     expect(runner.steps()).toEqual({
       client: 'done',
       project: 'done',
@@ -226,7 +233,7 @@ describe('LeadConvertRunner (LC-1)', () => {
     expect(clients.create).not.toHaveBeenCalled();
     expect(runner.issuedLogin()).toBeNull();
     expect(projects.create).toHaveBeenCalledWith(expect.objectContaining({ clientId: 'C9' }));
-    expect(leads.convert).toHaveBeenCalledWith('L1', { existingClientId: 'C9' });
+    expect(leads.convert).toHaveBeenCalledWith('L1', { existingClientId: 'C9', projectId: 'P1' });
   });
 
   it('stops at a failed step, keeps the lead open, and a retry continues from that step without duplicates', async () => {

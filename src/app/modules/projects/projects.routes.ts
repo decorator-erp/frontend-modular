@@ -26,6 +26,15 @@ export const projectsRoutes: Routes = [
       import('./ui/pages/project-create.component').then((m) => m.ProjectCreateComponent),
     data: { permission: PERM.projects.create, breadcrumb: 'route.newProject' },
   },
+  // Tasks B: "My work", the caller's open assigned tasks across projects (GET /api/tasks/mine,
+  // stage_tasks.read).
+  {
+    path: 'tasks',
+    canActivate: [PermissionGuard],
+    loadComponent: () =>
+      import('./ui/my-work/my-work-page.component').then((m) => m.MyWorkPageComponent),
+    data: { permission: PERM.stageTasks.read, breadcrumb: 'route.myWork' },
+  },
   // crmp P1-B: the caller's own temporary access ("Shared with me"). Signed-in only, like the backend
   // route (GET /api/me/access-grants needs no permission). Before projects/:id, which would match it.
   {
