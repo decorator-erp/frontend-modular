@@ -58,6 +58,12 @@ describe('CrmLeadFormComponent — edit mode (crm-prod H3)', () => {
     notes: 'call back',
     convertedClientId: null,
     convertedAtUtc: null,
+    createdAtUtc: null,
+    lostReason: null,
+    nextFollowUpAtUtc: null,
+    convertedProjectId: null,
+    sector: null,
+    intakeAnswered: 0,
   };
 
   it('prefills the lead and saves through update (PUT /{id}), never create', () => {
@@ -145,6 +151,12 @@ describe('CrmLeadFormComponent — unassigned leads (LI-1)', () => {
         notes: null,
         convertedClientId: null,
         convertedAtUtc: null,
+        createdAtUtc: null,
+        lostReason: null,
+        nextFollowUpAtUtc: null,
+        convertedProjectId: null,
+        sector: null,
+        intakeAnswered: 0,
       },
     });
     expect(c.form.controls.ownerId.value).toBeNull();

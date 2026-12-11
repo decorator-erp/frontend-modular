@@ -24,6 +24,12 @@ const lead: CrmLead = {
   notes: 'Call after 5pm',
   convertedClientId: null,
   convertedAtUtc: null,
+  createdAtUtc: null,
+  lostReason: null,
+  nextFollowUpAtUtc: null,
+  convertedProjectId: null,
+  sector: null,
+  intakeAnswered: 0,
 };
 
 const intake = {
@@ -109,6 +115,7 @@ function make(
             failedStep: () => null,
             error: () => null,
             progressOf: () => ({}),
+            loadProgress: () => Promise.resolve({}),
             issuedLogin,
           },
         },
