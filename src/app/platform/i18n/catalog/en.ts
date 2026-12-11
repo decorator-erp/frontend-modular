@@ -2204,7 +2204,7 @@ export const EN = {
   'gd.err.reason': 'Give a reason (at most {max} characters).',
   // crmp P1-B: Shared with me — the caller's own temporary access
   'route.sharedWithMe': 'Shared with me',
-  'route.myWork': 'My work',
+  'route.myWork': 'My tasks',
   'swm.title': 'Shared with me',
   'swm.subtitle': 'Projects you have temporary access to.',
   'swm.empty': 'Nothing is shared with you',

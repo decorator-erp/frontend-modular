@@ -43,7 +43,7 @@ function dayKey(d: Date): string {
 }
 
 /**
- * Tasks B, "My work" (`/tasks`): every open task assigned to me, across projects, in one call
+ * Tasks B, "My tasks" (`/tasks`; the CRM has its own "My work"): every open task assigned to me, across projects, in one call
  * (`GET /api/tasks/mine`), grouped by when it is due. Each row carries the next step for the
  * task: start it, or send it to review once it is in progress. The task page itself (stepper,
  * checklist, activity) is one click away.
@@ -63,7 +63,7 @@ function dayKey(d: Date): string {
     PeraStatusBadgeComponent,
   ],
   template: `
-    <pera-page-header title="My work" [count]="countLabel()">
+    <pera-page-header title="My tasks" [count]="countLabel()">
       <div actions class="flex items-center gap-2">
         <pera-segmented
           data-my-work-filter

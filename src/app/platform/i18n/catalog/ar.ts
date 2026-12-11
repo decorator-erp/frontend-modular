@@ -2115,7 +2115,7 @@ export const AR: Partial<Record<CatalogKey, string>> = {
   'gd.err.reason': 'اكتب السبب ({max} حرفًا على الأكثر).',
   // crmp P1-B: Shared with me — the caller's own temporary access
   'route.sharedWithMe': 'مُشارك معي',
-  'route.myWork': 'أعمالي',
+  'route.myWork': 'مهامي',
   'swm.title': 'مُشارك معي',
   'swm.subtitle': 'مشاريع لديك وصول مؤقت إليها.',
   'swm.empty': 'لا شيء مُشارك معك',
