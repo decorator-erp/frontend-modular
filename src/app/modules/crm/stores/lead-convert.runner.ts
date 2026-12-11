@@ -71,13 +71,43 @@ export class LeadConvertRunner {
     }
   }
 
+  /**
+   * CRM-R1: what a previous run created, from the server first (`GET /crm/leads/{id}/conversion`), so a run
+   * started in another browser, or by someone else, is resumed instead of repeated. This browser's own copy
+   * fills in only what the server did not answer (it alone knows the lead step finished).
+   */
+  async loadProgress(leadId: string): Promise<ConvertProgress> {
+    const local = this.progressOf(leadId);
+    const server = await firstValueFrom(this.leads.conversionProgress(leadId)).catch(() => null);
+    if (!server) return local;
+    return {
+      ...local,
+      ...(server.clientId ? { clientId: server.clientId } : {}),
+      ...(server.projectId ? { projectId: server.projectId } : {}),
+      ...(server.scopeConfirmed ? { scopeConfirmed: true } : {}),
+      ...(server.siteId ? { siteId: server.siteId } : {}),
+    };
+  }
+
+  /** CRM-R1: records the ids created so far on the lead (`PUT /conversion`). A 409 means another run made different ones. */
+  private async pushProgress(leadId: string, progress: ConvertProgress): Promise<void> {
+    await firstValueFrom(
+      this.leads.saveConversionProgress(leadId, {
+        clientId: progress.clientId ?? null,
+        projectId: progress.projectId ?? null,
+        scopeConfirmed: !!progress.scopeConfirmed,
+        siteId: progress.siteId ?? null,
+      }),
+    );
+  }
+
   /** Runs (or resumes) the conversion. Resolves to the project id when every step is done, else null. */
   async run(plan: ConvertPlan): Promise<string | null> {
     if (this.running()) return null;
     this.running.set(true);
     this.failedStep.set(null);
     this.error.set(null);
-    const progress = this.progressOf(plan.leadId);
+    const progress = await this.loadProgress(plan.leadId);
     this.steps.set(this.stepsFrom(progress));
 
     const run: Record<ConvertStep, () => Promise<void>> = {
@@ -121,7 +151,10 @@ export class LeadConvertRunner {
       lead: async () => {
         if (progress.converted) return;
         await firstValueFrom(
-          this.leads.convert(plan.leadId, { existingClientId: progress.clientId! }),
+          this.leads.convert(plan.leadId, {
+            existingClientId: progress.clientId!,
+            projectId: progress.projectId ?? null,
+          }),
         );
         progress.converted = true;
       },
@@ -132,6 +165,7 @@ export class LeadConvertRunner {
         this.setStep(step, 'running');
         try {
           await run[step]();
+          if (step !== 'lead') await this.pushProgress(plan.leadId, progress);
         } catch (err) {
           this.setStep(step, 'failed');
           this.failedStep.set(step);

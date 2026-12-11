@@ -1,10 +1,10 @@
-import { signal } from '@angular/core';
+import { Component, input, output, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
 import { NEVER, of, throwError } from 'rxjs';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ToastService } from '@platform/feedback/toast.service';
 import { AR } from '@platform/i18n/catalog/ar';
 import { EN } from '@platform/i18n/catalog/en';
@@ -19,6 +19,31 @@ import { CrmLeadService, type CrmLead } from '../../data/crm-lead.service';
 import { LeadSource, LeadStatus, PastExperience, ProjectSector } from '../../model/crm-enums';
 import { LeadDetailStore } from '../../stores/lead-detail.store';
 import { CrmLeadDetailComponent } from './lead-detail.component';
+import { LeadActivityComponent } from './lead-activity.component';
+import { LeadRailComponent } from './lead-rail.component';
+
+// CRM-R1: the activity timeline and the rail have their own specs and requests; stub them here.
+@Component({ selector: 'app-lead-activity', template: '' })
+class StubLeadActivityComponent {
+  readonly leadId = input<string>();
+  readonly people = input<unknown>();
+  readonly canLog = input<boolean>();
+  readonly refresh = input<number>();
+}
+@Component({ selector: 'app-lead-rail', template: '' })
+class StubLeadRailComponent {
+  readonly lead = input<unknown>();
+  readonly intake = input<unknown>();
+  readonly changed = output<void>();
+  readonly convert = output<void>();
+}
+
+beforeEach(() => {
+  TestBed.overrideComponent(CrmLeadDetailComponent, {
+    remove: { imports: [LeadActivityComponent, LeadRailComponent] },
+    add: { imports: [StubLeadActivityComponent, StubLeadRailComponent] },
+  });
+});
 
 const lead: CrmLead = {
   id: 'L',
@@ -32,6 +57,12 @@ const lead: CrmLead = {
   notes: null,
   convertedClientId: null,
   convertedAtUtc: null,
+  createdAtUtc: null,
+  lostReason: null,
+  nextFollowUpAtUtc: null,
+  convertedProjectId: null,
+  sector: null,
+  intakeAnswered: 0,
 };
 
 function make(
@@ -178,7 +209,7 @@ describe('CrmLeadDetailComponent — details and status (crm-prod H3)', () => {
     rendered(fixture);
     c.statusControl.setValue(String(LeadStatus.Qualified));
 
-    expect(api.updateStatus).toHaveBeenCalledWith('L', LeadStatus.Qualified);
+    expect(api.updateStatus).toHaveBeenCalledWith('L', LeadStatus.Qualified, undefined);
     expect(api.getById).toHaveBeenCalledTimes(2);
     expect(c.statusControl.value).toBeNull();
   });
@@ -205,6 +236,12 @@ describe('CrmLeadDetailComponent — details and status (crm-prod H3)', () => {
       status: LeadStatus.Converted,
       convertedClientId: 'C1',
       convertedAtUtc: '2026-10-01T00:00:00Z',
+      createdAtUtc: null,
+      lostReason: null,
+      nextFollowUpAtUtc: null,
+      convertedProjectId: null,
+      sector: null,
+      intakeAnswered: 0,
     };
     const { fixture } = make(undefined, { lead: converted });
     const el = rendered(fixture);

@@ -137,7 +137,10 @@ export abstract class ApiService {
 
     let httpParams = new HttpParams();
     Object.entries(params).forEach(([key, value]) => {
-      if (value !== undefined && value !== null && value !== '') {
+      // CRM-R1: an array travels as a repeated key (`statuses=2&statuses=3`), which ASP.NET binds to a list.
+      if (Array.isArray(value)) {
+        value.forEach((v) => (httpParams = httpParams.append(key, String(v))));
+      } else if (value !== undefined && value !== null && value !== '') {
         httpParams = httpParams.set(key, String(value));
       }
     });

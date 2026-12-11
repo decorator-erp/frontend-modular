@@ -83,7 +83,7 @@ describe('CrmLeadService', () => {
         .expectOne((r) => r.url === url('/crm/leads'))
         .flush({ items: [wireLead], pageNumber: 1, pageSize: 50, totalCount: 1, totalPages: 1 });
       expect(first).toBeDefined();
-      expect(first).not.toHaveProperty('createdAtUtc');
+      expect(first?.['createdAtUtc']).toBeNull(); // CRM-R1: the response carries it now; absent reads null
       expect(first).toMatchObject({ id: 'L1', status: LeadStatus.Qualified, ownerId: 'E1' });
     });
   });
