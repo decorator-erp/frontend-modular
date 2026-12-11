@@ -30,13 +30,13 @@ function render(
   return f;
 }
 
-describe('SidebarComponent (RD-1 dark brand sidebar)', () => {
+describe('SidebarComponent (WM-1 light navigation sidebar)', () => {
   it('full mode shows the section headings and every label', () => {
     const el = render({ mode: 'full' }).nativeElement as HTMLElement;
     expect(el.querySelector('aside')?.getAttribute('data-mode')).toBe('full');
     expect(el.textContent).toContain('Operations');
     expect(el.textContent).toContain('Projects');
-    expect(el.querySelector('aside')?.className).toContain('bg-sidebar');
+    expect(el.querySelector('aside')?.className).toContain('bg-nav');
   });
 
   it('rail mode shows icons only, labels moving to the tooltip and aria-label', () => {

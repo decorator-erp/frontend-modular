@@ -102,205 +102,301 @@ const byOrder = <T extends { order: number }>(a: T, b: T) => a.order - b.order;
       } @else if (!nodes().length) {
         <pera-empty [title]="t('tplx.noStages')" [description]="t('tplx.noStagesBody')" />
       } @else {
-        <div class="p-6 flex flex-col gap-4" data-stages>
-          @for (n of nodes(); track n.stage.id) {
-            <section
-              class="border border-border bg-surface rounded-card"
-              [attr.data-stage]="n.stage.id"
+        <!-- Templates A (Dec 2026): a playbook outline. The summary checks the stage weights; the
+             outline on the left jumps to a stage; each stage folds to its header. -->
+        <div
+          class="px-4 md:px-6 pt-4 flex flex-wrap items-center gap-x-4 gap-y-2"
+          data-template-summary
+        >
+          <span class="fs-body-sm font-medium">{{
+            t('tplx.summary', { stages: nodes().length, tasks: taskTotal() })
+          }}</span>
+          @if (weightTotal() === 100) {
+            <span class="fs-caption text-text-muted" data-weights-ok>{{
+              t('tplx.weightsTotal', { n: weightTotal() })
+            }}</span>
+          } @else {
+            <span
+              class="fs-caption px-2 py-0.5 rounded-[var(--radius-control)] bg-warning-soft text-warning"
+              data-weights-off
+              >{{ t('tplx.weightsOff', { n: weightTotal() }) }}</span
             >
-              <header class="px-4 py-3 border-b border-border flex items-start gap-3">
-                <span class="font-mono fs-label text-text-muted pt-0.5">{{
-                  t('tplx.order', { n: n.stage.order })
-                }}</span>
-                <div class="flex-1 min-w-0">
-                  <h2 class="m-0 fs-body font-semibold">{{ n.stage.name }}</h2>
-                  @if (n.stage.description) {
-                    <p class="m-0 mt-0.5 fs-caption text-text-secondary">
-                      {{ n.stage.description }}
-                    </p>
-                  }
-                  <div class="font-mono fs-micro text-text-muted mt-1 flex gap-2.5 flex-wrap">
-                    <span>{{ t('tplx.weightPercent', { n: n.stage.weightPercent }) }}</span>
-                    @if (n.stage.defaultFee !== null) {
-                      <span>{{ t('tplx.fee', { n: n.stage.defaultFee }) }}</span>
+          }
+          <span class="ms-auto flex gap-3">
+            <button
+              type="button"
+              class="fs-label text-accent hover:underline cursor-pointer"
+              (click)="setAll(false)"
+              data-expand-all
+            >
+              {{ t('tplx.expandAll') }}
+            </button>
+            <button
+              type="button"
+              class="fs-label text-accent hover:underline cursor-pointer"
+              (click)="setAll(true)"
+              data-collapse-all
+            >
+              {{ t('tplx.collapseAll') }}
+            </button>
+          </span>
+        </div>
+        <div
+          class="p-4 md:p-6 grid grid-cols-1 lg:grid-cols-[var(--w-column-lg)_minmax(0,1fr)] gap-6 items-start"
+        >
+          <nav
+            class="hidden lg:block sticky top-4 bg-surface border border-border rounded-card py-2"
+            [attr.aria-label]="t('tplx.outline')"
+            data-outline
+          >
+            <div
+              class="px-3 pb-1 fs-label font-semibold uppercase tracking-[0.08em] text-text-muted"
+            >
+              {{ t('tplx.outline') }}
+            </div>
+            <ol class="m-0 p-0 list-none">
+              @for (n of nodes(); track n.stage.id) {
+                <li>
+                  <a
+                    class="flex items-center gap-2 px-3 py-1.5 fs-body-sm text-text no-underline hover:bg-hover"
+                    [href]="'#stage-' + n.stage.id"
+                    (click)="jump($event, n.stage.id)"
+                    [attr.data-outline-stage]="n.stage.id"
+                  >
+                    <span class="font-mono fs-micro text-text-muted">{{ n.stage.order }}</span>
+                    <span class="flex-1 min-w-0 truncate">{{ n.stage.name }}</span>
+                    <span class="fs-micro text-text-muted tabular-nums">{{ n.tasks.length }}</span>
+                  </a>
+                </li>
+              }
+            </ol>
+          </nav>
+          <div class="flex flex-col gap-4 min-w-0" data-stages>
+            @for (n of nodes(); track n.stage.id) {
+              <section
+                class="border border-border bg-surface rounded-card scroll-mt-4"
+                [id]="'stage-' + n.stage.id"
+                [attr.data-stage]="n.stage.id"
+              >
+                <header
+                  class="px-4 py-3 flex items-start gap-3"
+                  [class.border-b]="!isCollapsed(n.stage.id)"
+                  [class.border-border]="!isCollapsed(n.stage.id)"
+                >
+                  <button
+                    type="button"
+                    class="size-6 -ms-1 grid place-items-center text-text-muted hover:text-text cursor-pointer shrink-0"
+                    [attr.aria-expanded]="!isCollapsed(n.stage.id)"
+                    [attr.aria-label]="t('tplx.toggle', { name: n.stage.name })"
+                    (click)="toggle(n.stage.id)"
+                    data-toggle-stage
+                  >
+                    <span
+                      class="inline-block transition-transform rtl:-scale-x-100"
+                      [class.rotate-90]="!isCollapsed(n.stage.id)"
+                      aria-hidden="true"
+                      >›</span
+                    >
+                  </button>
+                  <span class="font-mono fs-label text-text-muted pt-0.5">{{
+                    t('tplx.order', { n: n.stage.order })
+                  }}</span>
+                  <div class="flex-1 min-w-0">
+                    <h2 class="m-0 fs-body font-semibold">{{ n.stage.name }}</h2>
+                    @if (n.stage.description) {
+                      <p class="m-0 mt-0.5 fs-caption text-text-secondary">
+                        {{ n.stage.description }}
+                      </p>
                     }
+                    <div class="font-mono fs-micro text-text-muted mt-1 flex gap-2.5 flex-wrap">
+                      <span>{{ t('tplx.weightPercent', { n: n.stage.weightPercent }) }}</span>
+                      @if (n.stage.defaultFee !== null) {
+                        <span>{{ t('tplx.fee', { n: n.stage.defaultFee }) }}</span>
+                      }
+                      <span>{{ t('tplx.taskCount', { n: n.tasks.length }) }}</span>
+                    </div>
                   </div>
-                </div>
-                <div class="flex gap-2 shrink-0" *peraCan="perm">
-                  <button
-                    type="button"
-                    class="font-mono fs-label text-accent hover:underline cursor-pointer"
-                    (click)="openStage(n.stage)"
-                    data-edit-stage
-                  >
-                    {{ t('tplx.edit') }}
-                  </button>
-                  <button
-                    type="button"
-                    class="font-mono fs-label text-danger hover:underline cursor-pointer"
-                    (click)="removeStage(n.stage)"
-                    data-delete-stage
-                  >
-                    {{ t('tplx.delete') }}
-                  </button>
-                </div>
-              </header>
-
-              <div class="flex flex-col">
-                <!-- tasks -->
-                <div class="px-4 py-3">
-                  <div class="flex items-center justify-between mb-2">
-                    <h3 class="m-0 font-mono fs-micro uppercase tracking-[0.06em] text-text-muted">
-                      {{ t('tplx.tasks') }}
-                    </h3>
+                  <div class="flex gap-2 shrink-0" *peraCan="perm">
                     <button
-                      *peraCan="perm"
                       type="button"
                       class="font-mono fs-label text-accent hover:underline cursor-pointer"
-                      (click)="openTask(n)"
-                      data-add-task
+                      (click)="openStage(n.stage)"
+                      data-edit-stage
                     >
-                      + {{ t('tplx.addTask') }}
+                      {{ t('tplx.edit') }}
+                    </button>
+                    <button
+                      type="button"
+                      class="font-mono fs-label text-danger hover:underline cursor-pointer"
+                      (click)="removeStage(n.stage)"
+                      data-delete-stage
+                    >
+                      {{ t('tplx.delete') }}
                     </button>
                   </div>
-                  @if (!n.tasks.length) {
-                    <p class="m-0 fs-caption text-text-muted">{{ t('tplx.noTasks') }}</p>
-                  }
-                  <ul class="m-0 p-0 list-none flex flex-col gap-2">
-                    @for (k of n.tasks; track k.task.id) {
-                      <li class="border border-border-soft bg-bg" [attr.data-task]="k.task.id">
-                        <div class="px-3 py-2 flex items-start gap-2.5">
-                          <span class="font-mono fs-micro text-text-muted pt-0.5">{{
-                            t('tplx.order', { n: k.task.order })
-                          }}</span>
-                          <div class="flex-1 min-w-0">
-                            <div class="fs-caption font-medium">{{ k.task.name }}</div>
-                            <div
-                              class="font-mono fs-micro text-text-muted mt-0.5 flex gap-2 flex-wrap"
-                            >
-                              <span>{{ t('tplx.weight', { n: k.task.weight }) }}</span>
-                              @if (k.task.departmentId) {
-                                <span>· {{ departmentName(k.task.departmentId) }}</span>
-                              }
+                </header>
+
+                <div class="flex flex-col" [hidden]="isCollapsed(n.stage.id)">
+                  <!-- tasks -->
+                  <div class="px-4 py-3">
+                    <div class="flex items-center justify-between mb-2">
+                      <h3
+                        class="m-0 font-mono fs-micro uppercase tracking-[0.06em] text-text-muted"
+                      >
+                        {{ t('tplx.tasks') }}
+                      </h3>
+                      <button
+                        *peraCan="perm"
+                        type="button"
+                        class="font-mono fs-label text-accent hover:underline cursor-pointer"
+                        (click)="openTask(n)"
+                        data-add-task
+                      >
+                        + {{ t('tplx.addTask') }}
+                      </button>
+                    </div>
+                    @if (!n.tasks.length) {
+                      <p class="m-0 fs-caption text-text-muted">{{ t('tplx.noTasks') }}</p>
+                    }
+                    <ul class="m-0 p-0 list-none flex flex-col gap-2">
+                      @for (k of n.tasks; track k.task.id) {
+                        <li class="border border-border-soft bg-bg" [attr.data-task]="k.task.id">
+                          <div class="px-3 py-2 flex items-start gap-2.5">
+                            <span class="font-mono fs-micro text-text-muted pt-0.5">{{
+                              t('tplx.order', { n: k.task.order })
+                            }}</span>
+                            <div class="flex-1 min-w-0">
+                              <div class="fs-caption font-medium">{{ k.task.name }}</div>
+                              <div
+                                class="font-mono fs-micro text-text-muted mt-0.5 flex gap-2 flex-wrap"
+                              >
+                                <span>{{ t('tplx.weight', { n: k.task.weight }) }}</span>
+                                @if (k.task.departmentId) {
+                                  <span>· {{ departmentName(k.task.departmentId) }}</span>
+                                }
+                              </div>
+                            </div>
+                            <div class="flex gap-2 shrink-0" *peraCan="perm">
+                              <button
+                                type="button"
+                                class="font-mono fs-micro text-accent hover:underline cursor-pointer"
+                                (click)="openSubTask(k)"
+                                data-add-sub
+                              >
+                                + {{ t('tplx.addSubTask') }}
+                              </button>
+                              <button
+                                type="button"
+                                class="font-mono fs-micro text-accent hover:underline cursor-pointer"
+                                (click)="openTask(n, k.task)"
+                                data-edit-task
+                              >
+                                {{ t('tplx.edit') }}
+                              </button>
+                              <button
+                                type="button"
+                                class="font-mono fs-micro text-danger hover:underline cursor-pointer"
+                                (click)="removeTask(k.task)"
+                                data-delete-task
+                              >
+                                {{ t('tplx.delete') }}
+                              </button>
                             </div>
                           </div>
-                          <div class="flex gap-2 shrink-0" *peraCan="perm">
-                            <button
-                              type="button"
-                              class="font-mono fs-micro text-accent hover:underline cursor-pointer"
-                              (click)="openSubTask(k)"
-                              data-add-sub
-                            >
-                              + {{ t('tplx.addSubTask') }}
-                            </button>
-                            <button
-                              type="button"
-                              class="font-mono fs-micro text-accent hover:underline cursor-pointer"
-                              (click)="openTask(n, k.task)"
-                              data-edit-task
-                            >
-                              {{ t('tplx.edit') }}
-                            </button>
-                            <button
-                              type="button"
-                              class="font-mono fs-micro text-danger hover:underline cursor-pointer"
-                              (click)="removeTask(k.task)"
-                              data-delete-task
-                            >
-                              {{ t('tplx.delete') }}
-                            </button>
-                          </div>
-                        </div>
-                        @if (k.subTasks.length) {
-                          <ul class="m-0 ps-9 pe-3 pb-2 list-none flex flex-col gap-1">
-                            @for (x of k.subTasks; track x.id) {
-                              <li class="flex items-center gap-2 fs-caption" [attr.data-sub]="x.id">
-                                <span class="flex-1 min-w-0 truncate">{{ x.title }}</span>
-                                <span class="font-mono fs-micro text-text-muted">{{
-                                  t(x.isRequired ? 'tplx.required' : 'tplx.optional')
-                                }}</span>
-                                <span class="flex gap-2" *peraCan="perm">
-                                  <button
-                                    type="button"
-                                    class="font-mono fs-micro text-accent hover:underline cursor-pointer"
-                                    (click)="openSubTask(k, x)"
-                                    data-edit-sub
-                                  >
-                                    {{ t('tplx.edit') }}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    class="font-mono fs-micro text-danger hover:underline cursor-pointer"
-                                    (click)="removeSubTask(x)"
-                                    data-delete-sub
-                                  >
-                                    {{ t('tplx.delete') }}
-                                  </button>
-                                </span>
-                              </li>
-                            }
-                          </ul>
-                        }
-                      </li>
-                    }
-                  </ul>
-                </div>
+                          @if (k.subTasks.length) {
+                            <ul class="m-0 ps-9 pe-3 pb-2 list-none flex flex-col gap-1">
+                              @for (x of k.subTasks; track x.id) {
+                                <li
+                                  class="flex items-center gap-2 fs-caption"
+                                  [attr.data-sub]="x.id"
+                                >
+                                  <span class="flex-1 min-w-0 truncate">{{ x.title }}</span>
+                                  <span class="font-mono fs-micro text-text-muted">{{
+                                    t(x.isRequired ? 'tplx.required' : 'tplx.optional')
+                                  }}</span>
+                                  <span class="flex gap-2" *peraCan="perm">
+                                    <button
+                                      type="button"
+                                      class="font-mono fs-micro text-accent hover:underline cursor-pointer"
+                                      (click)="openSubTask(k, x)"
+                                      data-edit-sub
+                                    >
+                                      {{ t('tplx.edit') }}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      class="font-mono fs-micro text-danger hover:underline cursor-pointer"
+                                      (click)="removeSubTask(x)"
+                                      data-delete-sub
+                                    >
+                                      {{ t('tplx.delete') }}
+                                    </button>
+                                  </span>
+                                </li>
+                              }
+                            </ul>
+                          }
+                        </li>
+                      }
+                    </ul>
+                  </div>
 
-                <!-- departments -->
-                <aside class="px-4 py-3 border-t border-border">
-                  <h3
-                    class="m-0 mb-2 font-mono fs-micro uppercase tracking-[0.06em] text-text-muted"
-                  >
-                    {{ t('tplx.departments') }}
-                  </h3>
-                  @if (!n.departmentIds.length) {
-                    <p class="m-0 fs-caption text-text-muted">{{ t('tplx.noDepartments') }}</p>
-                  }
-                  <div class="flex flex-wrap gap-1.5" data-departments>
-                    @for (d of n.departmentIds; track d) {
-                      <span
-                        class="inline-flex items-center gap-1.5 fs-caption px-2 py-0.5 border border-border bg-bg"
-                        [attr.data-department]="d"
-                      >
-                        {{ departmentName(d) }}
-                        <button
-                          *peraCan="perm"
-                          type="button"
-                          class="text-text-muted hover:text-danger cursor-pointer"
-                          [attr.aria-label]="t('tplx.unlink', { name: departmentName(d) })"
-                          (click)="unlinkDepartment(n.stage.id, d)"
-                          data-unlink
-                        >
-                          ×
-                        </button>
-                      </span>
-                    }
-                  </div>
-                  <div class="mt-3 flex gap-2 items-end" *peraCan="perm">
-                    <div class="flex-1 min-w-0">
-                      <pera-select
-                        size="sm"
-                        [options]="departmentOptions(n)"
-                        [placeholder]="t('tplx.pickDepartment')"
-                        [ariaLabel]="t('tplx.pickDepartment')"
-                        [ngModel]="picked(n.stage.id)"
-                        (ngModelChange)="pick(n.stage.id, $event)"
-                        data-pick-department
-                      />
-                    </div>
-                    <pera-button
-                      size="sm"
-                      variant="secondary"
-                      [disabled]="!picked(n.stage.id)"
-                      (click)="linkDepartment(n.stage.id)"
-                      data-link
-                      >{{ t('tplx.link') }}</pera-button
+                  <!-- departments -->
+                  <aside class="px-4 py-3 border-t border-border">
+                    <h3
+                      class="m-0 mb-2 font-mono fs-micro uppercase tracking-[0.06em] text-text-muted"
                     >
-                  </div>
-                </aside>
-              </div>
-            </section>
-          }
+                      {{ t('tplx.departments') }}
+                    </h3>
+                    @if (!n.departmentIds.length) {
+                      <p class="m-0 fs-caption text-text-muted">{{ t('tplx.noDepartments') }}</p>
+                    }
+                    <div class="flex flex-wrap gap-1.5" data-departments>
+                      @for (d of n.departmentIds; track d) {
+                        <span
+                          class="inline-flex items-center gap-1.5 fs-caption px-2 py-0.5 border border-border bg-bg"
+                          [attr.data-department]="d"
+                        >
+                          {{ departmentName(d) }}
+                          <button
+                            *peraCan="perm"
+                            type="button"
+                            class="text-text-muted hover:text-danger cursor-pointer"
+                            [attr.aria-label]="t('tplx.unlink', { name: departmentName(d) })"
+                            (click)="unlinkDepartment(n.stage.id, d)"
+                            data-unlink
+                          >
+                            ×
+                          </button>
+                        </span>
+                      }
+                    </div>
+                    <div class="mt-3 flex gap-2 items-end" *peraCan="perm">
+                      <div class="flex-1 min-w-0">
+                        <pera-select
+                          size="sm"
+                          [options]="departmentOptions(n)"
+                          [placeholder]="t('tplx.pickDepartment')"
+                          [ariaLabel]="t('tplx.pickDepartment')"
+                          [ngModel]="picked(n.stage.id)"
+                          (ngModelChange)="pick(n.stage.id, $event)"
+                          data-pick-department
+                        />
+                      </div>
+                      <pera-button
+                        size="sm"
+                        variant="secondary"
+                        [disabled]="!picked(n.stage.id)"
+                        (click)="linkDepartment(n.stage.id)"
+                        data-link
+                        >{{ t('tplx.link') }}</pera-button
+                      >
+                    </div>
+                  </aside>
+                </div>
+              </section>
+            }
+          </div>
         </div>
       }
     </div>
@@ -327,6 +423,44 @@ export class StageTemplateDetailComponent implements OnInit {
   readonly nodes = signal<StageNode[]>([]);
   readonly departments = signal<{ id: string; name: string }[]>([]);
   readonly pickedDepartment = signal<Record<string, string>>({});
+  /** Stages folded to their header (Templates A). */
+  readonly collapsed = signal<Set<string>>(new Set());
+  readonly taskTotal = computed(() => this.nodes().reduce((a, n) => a + n.tasks.length, 0));
+  /** Stage weights should share 100% of the project; the backend does not enforce it. */
+  readonly weightTotal = computed(
+    () =>
+      Math.round(this.nodes().reduce((a, n) => a + (n.stage.weightPercent || 0), 0) * 100) / 100,
+  );
+
+  isCollapsed(stageId: string): boolean {
+    return this.collapsed().has(stageId);
+  }
+
+  toggle(stageId: string): void {
+    this.collapsed.update((set) => {
+      const next = new Set(set);
+      if (next.has(stageId)) next.delete(stageId);
+      else next.add(stageId);
+      return next;
+    });
+  }
+
+  setAll(collapsed: boolean): void {
+    this.collapsed.set(collapsed ? new Set(this.nodes().map((n) => n.stage.id)) : new Set());
+  }
+
+  /** Outline click: open the stage if folded, then scroll to it without changing the route. */
+  jump(event: Event, stageId: string): void {
+    event.preventDefault();
+    this.collapsed.update((set) => {
+      const next = new Set(set);
+      next.delete(stageId);
+      return next;
+    });
+    document
+      .getElementById('stage-' + stageId)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 
   private readonly departmentNames = computed(
     () => new Map(this.departments().map((d) => [d.id, d.name])),

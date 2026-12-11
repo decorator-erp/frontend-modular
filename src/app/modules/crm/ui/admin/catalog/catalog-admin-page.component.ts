@@ -20,6 +20,7 @@ import {
 import { CatalogAdminStore } from '../../../stores/catalog-admin.store';
 import { CrmCatalogChildrenListComponent } from './catalog-children-list.component';
 import { CrmCatalogCategoryDetailComponent } from './catalog-category-detail.component';
+import { CrmCatalogTreeComponent } from './catalog-tree.component';
 import { CrmSpaceTypesDialogComponent } from './space-types-dialog.component';
 import {
   CrmNewCategoryDialogComponent,
@@ -48,6 +49,7 @@ import {
     PeraSpinnerComponent,
     CrmCatalogChildrenListComponent,
     CrmCatalogCategoryDetailComponent,
+    CrmCatalogTreeComponent,
   ],
   template: `
     <pera-page-header
@@ -119,7 +121,18 @@ import {
       </div>
     }
 
-    <div class="p-6 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_var(--w-rail)] gap-6 items-start">
+    <!-- Catalog A: tree | level | inspector on wide screens; the tree folds away below xl, where
+         the breadcrumb above does the same job. -->
+    <div
+      class="p-4 md:p-6 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_var(--w-rail)] xl:grid-cols-[var(--w-panel)_minmax(0,1fr)_var(--w-rail)] gap-6 items-start"
+    >
+      <aside class="hidden xl:block sticky top-4">
+        <app-crm-catalog-tree
+          [currentId]="store.currentCategory()?.id ?? null"
+          [ancestors]="store.ancestors()"
+          (open)="openFromTree($event)"
+        />
+      </aside>
       <div class="min-w-0">
         @if (store.catalogLoading() && store.children().length === 0) {
           <div class="flex justify-center p-8"><pera-spinner /></div>
@@ -203,6 +216,13 @@ export class CrmCatalogAdminPageComponent {
       .open<boolean>(CrmSpaceTypesDialogComponent, { size: 'lg' })
       .afterClosed();
     if (changed) this.loadSpaceTypes();
+  }
+
+  /** A tree row: leave any search or space-type filter, then go to that category. */
+  openFromTree(categoryId: string | null): void {
+    if (this.store.searchTerm()) this.store.search('');
+    if (this.store.spaceTypeFilter()) this.store.filterBySpaceType(null);
+    this.goto(categoryId);
   }
 
   /** Jump to a search hit and clear the search, returning to normal drill-down. */

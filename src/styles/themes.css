@@ -1,33 +1,42 @@
 [data-theme='dark'] {
-  --color-bg: #081018;
-  --color-surface: #0f1923;
-  --color-surface-muted: #15212d;
-  --color-border: #213140;
-  --color-border-strong: #2e4255;
-  --color-text-primary: #eaf3fa;
-  --color-text-secondary: #b8cad9;
-  --color-text-muted: #8095a7;
-  --color-accent: #5cb3e0;
-  --color-accent-hover: #7cc3e8;
-  --color-accent-pressed: #479fcc;
-  --color-accent-soft: #11293a;
-  --color-pending: #9d86d6;
-  --color-pending-soft: rgba(107, 79, 184, 0.22);
-  /* RD-1: on-accent text is dark on the light-blue dark-mode accent (white fails contrast). */
-  --color-text-on-accent: #04131d;
-  --color-focus-ring: #5cb3e0;
+  --color-bg: #121110;
+  --color-surface: #1a1917;
+  --color-surface-muted: #22201d;
+  --color-border: #2e2b27;
+  --color-border-strong: #3b3732;
+  --color-text-primary: #f2efe9;
+  --color-text-secondary: #cfc9bf;
+  --color-text-muted: #9a948a;
+  --color-accent: #f2efe9;
+  --color-accent-hover: #ffffff;
+  --color-accent-pressed: #d9d4cb;
+  --color-accent-soft: #2a2723;
+  --color-pending: #a993bd;
+  --color-pending-soft: rgba(110, 85, 133, 0.26);
+  /* WM-1: dark mode's action colour is the light ink, so text on it is dark. */
+  --color-text-on-accent: #161616;
+  --color-focus-ring: #d4b88e;
 
-  /* RD-1 — dark brand sidebar, dark mode. */
-  --sidebar-bg: #050b11;
-  --sidebar-text: #b8cad9;
-  --sidebar-muted: #6b8193;
-  --sidebar-hover: rgba(184, 202, 217, 0.08);
-  --sidebar-line: rgba(184, 202, 217, 0.1);
-  --sidebar-active-bg: #164a66;
-  --sidebar-active-text: #eaf6fd;
-  --brand: #5cb3e0;
-  --on-brand: #04131d;
-  --shadow-card: 0 0 0 1px #1a2734;
+  /* RD-1 → WM-1 — the ink emphasis surface, dark mode (lifted off the dark page). */
+  --sidebar-bg: #2b2925;
+  --sidebar-text: #cfc9bf;
+  --sidebar-muted: #9a948a;
+  --sidebar-hover: rgba(242, 239, 233, 0.06);
+  --sidebar-line: #3b3732;
+  --sidebar-active-bg: #3b3732;
+  --sidebar-active-text: #f2efe9;
+  /* WM-1 — the navigation sidebar, dark mode. */
+  --nav-bg: #161513;
+  --nav-text: #cfc9bf;
+  --nav-muted: #9a948a;
+  --nav-hover: rgba(242, 239, 233, 0.06);
+  --nav-line: #2a2723;
+  --nav-active-bg: #26231f;
+  --nav-active-text: #f2efe9;
+  --nav-strong: #f2efe9;
+  --brand: #d4b88e;
+  --on-brand: #161616;
+  --shadow-card: 0 0 0 1px #2a2723;
 
   /* RD-1: Tailwind's bg-*-soft utilities read the -50 ramp, which had no dark
      value — status badges showed pastel pills on dark surfaces. */
@@ -37,27 +46,28 @@
   --info-50: rgba(58, 110, 165, 0.22);
   /* RD-1: the status and accent hues lifted for dark surfaces, so badge text and
      chart marks stay readable (the light-mode 500s fall under 3:1 on #0f1923). */
-  --success-500: #5fbf8f;
+  --success-500: #93b086;
   --warning-500: #e0a14a;
   --danger-500: #ef7c7c;
-  --info-500: #7fb0e8;
-  --accent-500: #5cb3e0;
+  --info-500: #9db4c4;
+  --accent-500: #f2efe9;
   /* OS-1: sand, dark mode. */
   --sand-500: #d4b88e;
   --sand-50: rgba(212, 184, 142, 0.14);
   --sand-700: #e6cfa9;
+  --warning-700: #f0c27e;
 
   /* Kit alias layer — dark overrides (Phase 1). Tokens that alias --color-*
      (--bg, --surface, --border, --ink, --primary*, --accent, --on-accent)
      flow through the overrides above automatically; only the literal kit
      tokens need restating here. */
-  --hover: #16222e;
-  --selected: #1a2a39;
-  --border-soft: #1a2734;
+  --hover: #1f1d1a;
+  --selected: #26231f;
+  --border-soft: #24221f;
   --on-ink: rgba(0, 0, 0, 0.08);
   --on-ink-border: rgba(0, 0, 0, 0.18);
   --on-ink-text: rgba(0, 0, 0, 0.7);
-  --primary-light: #11293a;
+  --primary-light: #2a2723;
 
   --success-bg: rgba(47, 125, 91, 0.16);
   --warning-bg: rgba(184, 116, 26, 0.16);
@@ -71,17 +81,17 @@
 
      The prototype ships light-mode only, so every value below is derived, and
      dark mode is checked at each batch's visual-QA gate — never inherited. */
-  --st-draft: #9ca3af;
+  --st-draft: #a59f95;
   --st-draft-bg: rgba(107, 114, 128, 0.16);
   --st-draft-bd: #3a3a40;
-  --st-inprog-bd: #2f4a63;
+  --st-inprog-bd: #33424c;
   --st-onhold-bd: #5c4523;
   --st-complete-bd: #2c4c3e;
   --st-cancel-bd: #5a2f2f;
   --st-pending-bd: #453a63;
-  --st-locked: #8a99a7;
+  --st-locked: #9a948a;
   --st-locked-bg: rgba(90, 107, 123, 0.16);
-  --st-locked-bd: #363d44;
+  --st-locked-bd: #3b3732;
 
   --pri-low: #5b5f64;
   --pri-medium: #83878c;

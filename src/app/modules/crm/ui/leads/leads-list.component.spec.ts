@@ -24,7 +24,10 @@ function make() {
     providers: [
       provideRouter([]),
       { provide: CrmLeadService, useValue: leads },
-      { provide: EmployeeService, useValue: { listPaged: () => of({ items: [] }) } },
+      {
+        provide: EmployeeService,
+        useValue: { listPaged: () => of({ items: [] }), getMe: () => of({ id: 'E1' }) },
+      },
     ],
   });
   const component = TestBed.createComponent(CrmLeadsListComponent).componentInstance;
@@ -63,12 +66,18 @@ describe('CrmLeadsListComponent — Ocean Studio pills and preview (OS-6)', () =
 
     component.pickStatus(String(LeadStatus.Qualified));
     expect(leads.search).toHaveBeenLastCalledWith(
-      expect.objectContaining({ status: LeadStatus.Qualified }),
+      expect.objectContaining({ statuses: [LeadStatus.Qualified] }),
     );
     expect(component.pills().find((p) => p.active)?.value).toBe(String(LeadStatus.Qualified));
 
+    // CRM-R1: a second pick adds to the filter (it used to keep only the last one).
+    component.pickStatus(String(LeadStatus.New));
+    expect(leads.search).toHaveBeenLastCalledWith(
+      expect.objectContaining({ statuses: [LeadStatus.Qualified, LeadStatus.New] }),
+    );
+
     component.pickStatus('');
-    expect(leads.search).toHaveBeenLastCalledWith(expect.objectContaining({ status: undefined }));
+    expect(leads.search).toHaveBeenLastCalledWith(expect.objectContaining({ statuses: [] }));
   });
 });
 

@@ -23,6 +23,7 @@ import { ClientHubOverviewTabComponent } from './overview-tab.component';
 import { ClientHubGatheringTabComponent } from './gathering-tab.component';
 import { ClientHubMeetingsTabComponent } from './meetings-tab.component';
 import { ClientHubApprovalsTabComponent } from './approvals-tab.component';
+import { ClientJourneyComponent } from './client-journey.component';
 
 type HubTab = 'overview' | 'gathering' | 'meetings' | 'approvals';
 
@@ -53,6 +54,7 @@ type HubTab = 'overview' | 'gathering' | 'meetings' | 'approvals';
     ClientHubGatheringTabComponent,
     ClientHubMeetingsTabComponent,
     ClientHubApprovalsTabComponent,
+    ClientJourneyComponent,
   ],
   host: { class: 'block bg-bg min-h-full' },
   template: `
@@ -93,7 +95,7 @@ type HubTab = 'overview' | 'gathering' | 'meetings' | 'approvals';
         }
       </pera-page-header>
 
-      <div class="px-6 pt-4 flex items-center gap-2 flex-wrap">
+      <div class="px-4 sm:px-6 pt-4 flex items-center gap-2 flex-wrap">
         <span class="fs-label uppercase tracking-wide text-text-muted">{{
           catalog.t('hub.projectContext')
         }}</span>
@@ -127,7 +129,10 @@ type HubTab = 'overview' | 'gathering' | 'meetings' | 'approvals';
         }
       </div>
 
-      <div class="px-6 pt-3">
+      <!-- CRM-R1 (option C): where this client is, from the won lead to the project's next stage. -->
+      <div class="px-4 sm:px-6 pt-4"><app-client-journey /></div>
+
+      <div class="px-4 sm:px-6 pt-3 overflow-x-auto">
         <pera-tabs [tabs]="tabs" [activeId]="activeTab()" (activeChange)="onTabChange($event)" />
       </div>
 

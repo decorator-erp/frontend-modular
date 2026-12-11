@@ -268,6 +268,21 @@ type TaskFilter = 'all' | RollupStatus;
                           >
                         }
                       }
+                      @case ('Rejected') {
+                        <button
+                          type="button"
+                          [class]="BT_SEC_SM"
+                          [disabled]="busy()"
+                          (click)="reopenStage()"
+                          [hidden]="!stageCan('stage.reject')"
+                          data-reopen-stage
+                        >
+                          Reopen stage
+                        </button>
+                        <span class="text-text-muted" [style.fontSize]="'var(--fs-label)'"
+                          >Its tasks are on hold until the stage is reopened</span
+                        >
+                      }
                     }
                   }
 
@@ -1029,9 +1044,9 @@ export class DmsStageDetailComponent implements OnInit, OnDestroy {
 
   // ---- lifecycle actions (Projects.ManageStages on the backend) ------------
 
-  // crmp A-2: stage transitions are POSTs under the project (dms `StageEndpoints.cs:70,78`). Activate,
-  // reopen and approve are gone: stages unlock through Unlock gates and approval runs through Approval
-  // gates (gap table REMOVED P-24, P-76). Complete takes no body, so it asks for a confirm, not a note.
+  // crmp A-2: stage transitions are POSTs under the project (dms `StageEndpoints.cs:70,78`). Activate
+  // and approve are gone: stages unlock through Unlock gates and approval runs through Approval
+  // gates (gap table REMOVED P-24, P-76). A rejected stage is reopened with `…/reopen` (Dec 2026). Complete takes no body, so it asks for a confirm, not a note.
   async complete(): Promise<void> {
     const ok = await this.confirm.open({
       title: 'Submit stage for approval',
@@ -1055,6 +1070,17 @@ export class DmsStageDetailComponent implements OnInit, OnDestroy {
       this.stagesApi.reject(this.projectId(), this.stageId(), result.note),
       'Stage sent back',
     );
+  }
+
+  /** A rejected stage back to Active (`POST …/reopen`, needs `stages.reject` like Send back). */
+  async reopenStage(): Promise<void> {
+    const ok = await this.confirm.open({
+      title: 'Reopen stage',
+      body: `Reopen "${this.stage()?.name}" so its tasks can be worked again?`,
+      confirmLabel: 'Reopen',
+    });
+    if (!ok) return;
+    this.run(this.stagesApi.reopen(this.projectId(), this.stageId()), 'Stage reopened');
   }
 
   async remove(): Promise<void> {

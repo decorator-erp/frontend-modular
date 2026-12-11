@@ -1,34 +1,37 @@
 :root {
-  /* Reference — palette. RD-1 (2026-11): the owner's "Ocean Blue" pick from the
-     redesign gallery — blue-tinted neutrals and a sea-blue accent. Status hues unchanged. */
-  --gray-50: #f3f7fa;
-  --gray-100: #ebf2f7;
-  --gray-200: #d8e3ec;
-  --gray-300: #c3d1dd;
-  --gray-500: #607487;
-  --gray-700: #34495c;
-  --gray-900: #0c1a26;
-  --accent-500: #0b5f8a;
-  --accent-600: #094d70;
-  --accent-700: #073d59;
-  --accent-50: #e0eef6;
-  --success-500: #2f7d5b;
+  /* Reference — palette. WM-1 (2026-12): the owner's "Warm minimal" pick, replacing
+     Ocean Studio — warm stone neutrals, black as the action colour, oak (--sand) for
+     decoration. Status hues muted to sit on the warm ground. */
+  --gray-50: #f7f6f3;
+  --gray-100: #f0ede7;
+  --gray-200: #e7e3dc;
+  --gray-300: #d6d0c6;
+  --gray-500: #6b665f;
+  --gray-700: #4a4743;
+  --gray-900: #161616;
+  --accent-500: #161616;
+  --accent-600: #2b2a28;
+  --accent-700: #000000;
+  --accent-50: #f1ede6;
+  --success-500: #4f6e45;
   --warning-500: #b8741a;
   --danger-500: #b23a3a;
-  --info-500: #3a6ea5;
-  --success-50: #ecf4ef;
+  --info-500: #3e5a6e;
+  --success-50: #e8eee4;
   --warning-50: #faf1e4;
   --danger-50: #f7ecec;
-  --info-50: #edf2f8;
+  --info-50: #e8edf0;
   /* PendingApproval — the one hue outside the core ramp (DMS dashboards). */
-  --pending-500: #6b4fb8;
-  --pending-50: #f0ebf9;
+  --pending-500: #6e5585;
+  --pending-50: #eee9f1;
   /* OS-1 (Ocean Studio): the sand secondary. --sand-500 is decoration only (brand
      mark, chart segments, the phone New button ring) — never text. Text on the
      soft fill uses --sand-700 (7:1 on --sand-50). */
-  --sand-500: #c8a97e;
-  --sand-50: #f4ecdf;
-  --sand-700: #6e4f22;
+  --sand-500: #b08457;
+  --sand-50: #f2e9dc;
+  --sand-700: #6a4a22;
+  /* CRM-R1: text on the warning soft fill (overdue follow-ups); --warning-500 is under 4.5:1 there. */
+  --warning-700: #7a4a0c;
 
   /* Semantic — light */
   --color-bg: var(--gray-50);
@@ -48,15 +51,27 @@
   --color-pending-soft: var(--pending-50);
   --color-focus-ring: var(--accent-500);
 
-  /* RD-1 — the dark brand sidebar (and the phone/tablet drawer). */
-  --sidebar-bg: #0b2233;
-  --sidebar-text: #c6d8e6;
-  --sidebar-muted: #7f97aa;
-  --sidebar-hover: rgba(198, 216, 230, 0.1);
-  --sidebar-line: rgba(198, 216, 230, 0.12);
-  --sidebar-active-bg: #136f9e;
+  /* RD-1 → WM-1: the "ink" emphasis surface. Ocean Studio painted it on the sidebar too;
+     warm minimal keeps it for selected/active emphasis (segmented controls, the current
+     stage chevron, the dashboard focus card) and gives the sidebar its own light --nav-*
+     tokens below. The names stay, so emphasis callers are unchanged. */
+  --sidebar-bg: #161616;
+  --sidebar-text: #d9d4cc;
+  --sidebar-muted: #a59f95;
+  --sidebar-hover: rgba(255, 255, 255, 0.08);
+  --sidebar-line: rgba(255, 255, 255, 0.12);
+  --sidebar-active-bg: #2b2a28;
   --sidebar-active-text: #ffffff;
   --sidebar-strong: #ffffff;
+  /* WM-1 — the light navigation sidebar (and the phone/tablet drawer). */
+  --nav-bg: #ffffff;
+  --nav-text: #4a4743;
+  --nav-muted: #6b665f;
+  --nav-hover: #f7f6f3;
+  --nav-line: #e7e3dc;
+  --nav-active-bg: #f1ede6;
+  --nav-active-text: #161616;
+  --nav-strong: #161616;
   --brand: var(--accent-500);
   --on-brand: #ffffff;
 
@@ -145,16 +160,16 @@
   --radius-lg: 12px;
   --radius-full: 9999px;
   /* RD-1: cards, panels and tables are soft rounded (the owner's pick) — was 0. */
-  --radius-card: 16px; /* OS-1: 12 → 16 (Ocean Studio) */
+  --radius-card: 12px; /* WM-1: 16 → 12 (warm minimal) */
   /* OS-1: buttons, inputs, search fields and segmented controls. */
-  --radius-control: 12px;
+  --radius-control: 8px;
 
   /* Shadow */
   --shadow-sm: 0 1px 2px rgba(17, 17, 17, 0.04);
   --shadow-md: 0 4px 12px rgba(17, 17, 17, 0.06);
   --shadow-lg: 0 12px 32px rgba(17, 17, 17, 0.08);
   /* RD-1 soft rounded cards: a light double shadow under every `rounded-card`. */
-  --shadow-card: 0 1px 2px rgba(12, 26, 38, 0.06), 0 4px 16px rgba(12, 26, 38, 0.05);
+  --shadow-card: 0 1px 2px rgba(22, 22, 22, 0.04);
 
   /* Motion */
   --dur-fast: 120ms;
@@ -164,7 +179,7 @@
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
 
   /* Typography */
-  --font-sans: 'Manrope', 'Noto Sans Arabic', sans-serif;
+  --font-sans: 'Inter', 'Noto Sans Arabic', sans-serif;
   /* Locked template (colors_and_type.css) collapses "mono" to Inter — no mono
      labels, no JetBrains. Kept as an alias so `font-mono` utilities still work. */
   --font-mono: var(--font-sans);
@@ -210,27 +225,27 @@
      (as var(--info) / var(--color-pending)) — same values, so the local
      declarations shadow these inertly until Batch 4b retires them.
      ------------------------------------------------------------------------ */
-  --st-draft: #6b7280;
-  --st-draft-bg: #f4f5f6;
-  --st-draft-bd: #e2e4e7;
+  --st-draft: #6b665f;
+  --st-draft-bg: #f0ede7;
+  --st-draft-bd: #e2ddd4;
   --st-inprog: var(--info-500);
   --st-inprog-bg: var(--info-bg);
-  --st-inprog-bd: #c6d7e9;
+  --st-inprog-bd: #c9d4db;
   --st-onhold: var(--warning-500);
   --st-onhold-bg: var(--warning-bg);
   --st-onhold-bd: #ebcd9f;
   --st-complete: var(--success-500);
   --st-complete-bg: var(--success-bg);
-  --st-complete-bd: #bbdaca;
+  --st-complete-bd: #c6d3bf;
   --st-cancel: var(--danger-500);
   --st-cancel-bg: var(--error-bg);
   --st-cancel-bd: #e3bcbc;
   --st-pending: var(--pending-500);
   --st-pending-bg: var(--color-pending-soft);
-  --st-pending-bd: #ccbcec;
-  --st-locked: #5a6b7b;
-  --st-locked-bg: #eef1f4;
-  --st-locked-bd: #d2dae1;
+  --st-pending-bd: #d3c7da;
+  --st-locked: #58544e;
+  --st-locked-bg: #eceae6;
+  --st-locked-bd: #dad5cd;
 
   /* RAG health (003) — consumed by pera-health-indicator. Status is never
      colour-only: the component pairs each of these with a text label. */
@@ -251,7 +266,7 @@
   --viz-2: var(--info-500);
   --viz-3: var(--warning-500);
   --viz-4: var(--pending-500);
-  --viz-5: #9aa0a6;
+  --viz-5: #a59f95;
   --viz-6: var(--danger-500);
 }
 
@@ -265,10 +280,10 @@
   /* Surfaces & ink */
   --bg: var(--color-bg);
   --surface: var(--color-surface);
-  --hover: #f0f5f9;
-  --selected: #e6eff6;
+  --hover: #f5f2ed;
+  --selected: #f1ede6;
   --border: var(--color-border);
-  --border-soft: #e4ecf2;
+  --border-soft: #eeebe5;
   --ink: var(--color-text-primary);
   --on-ink: rgba(255, 255, 255, 0.1);
   --on-ink-border: rgba(255, 255, 255, 0.22);
@@ -298,7 +313,7 @@
   /* Type & layout constants */
   --sans: var(--font-sans);
   --mono: var(--font-sans); /* see --font-mono note above */
-  --arabic: 'Noto Sans Arabic', 'Manrope', system-ui, sans-serif;
+  --arabic: 'Noto Sans Arabic', 'Inter', system-ui, sans-serif;
   /* v2 DS migration (002): icon-only sidebar — was 216px, now 56px (permanent,
      no expand state per spec clarification Q3). Shell lays out from this token. */
   /* RD-1: the dark brand sidebar. Full width on desktop, the icon rail when the
@@ -346,6 +361,8 @@
   --color-sand: var(--sand-500);
   --color-sand-soft: var(--sand-50);
   --color-sand-ink: var(--sand-700);
+  /* CRM-R1: text-warning-ink. */
+  --color-warning-ink: var(--warning-700);
 
   /* 003 — RAG health + data-viz utilities. Additive: these are new names, so no
      existing utility changes. Spacing deliberately stays at its current rungs;

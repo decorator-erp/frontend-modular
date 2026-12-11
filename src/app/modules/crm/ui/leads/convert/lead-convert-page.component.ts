@@ -143,6 +143,11 @@ const EMPTY_HEADER: UpdateScopeOfWorkHeaderRequest = {
         @if (resuming()) {
           <pera-alert tone="info">{{ catalog.t('convert.resumeNote') }}</pera-alert>
         }
+        @if (notQualified()) {
+          <pera-alert tone="warning" data-testid="convert-not-qualified">{{
+            catalog.t('leadRail.qualifyFirst')
+          }}</pera-alert>
+        }
 
         <!-- step strip -->
         <ol
@@ -438,7 +443,7 @@ const EMPTY_HEADER: UpdateScopeOfWorkHeaderRequest = {
                 variant="primary"
                 data-testid="convert-create"
                 [loading]="runner.running()"
-                [disabled]="missingPermissions().length > 0"
+                [disabled]="missingPermissions().length > 0 || notQualified()"
                 (click)="create()"
                 >{{
                   catalog.t(runner.failedStep() ? 'convert.retry' : 'convert.create')
@@ -469,6 +474,11 @@ export class LeadConvertPageComponent {
   readonly lead = signal<CrmLead | null>(null);
   readonly step = signal<WizardStep>(1);
   protected readonly resuming = signal(false);
+  /** CRM-R1: only a qualified lead converts (`crm.leads.NotQualified`); Create stays off until it is. */
+  protected readonly notQualified = computed(() => {
+    const l = this.lead();
+    return !!l && l.status !== LeadStatus.Qualified && l.status !== LeadStatus.Converted;
+  });
 
   // --- client
   readonly clientModeControl = new FormControl<'new' | 'existing'>('new', { nonNullable: true });
@@ -605,7 +615,10 @@ export class LeadConvertPageComponent {
           if (!result) return;
           const [lead, intake] = result;
           this.prefill(lead, intake as LeadIntakeResponse);
-          this.resuming.set(Object.keys(this.runner.progressOf(id)).length > 0);
+          // CRM-R1: the server's record of an unfinished run counts too, from any browser.
+          void this.runner
+            .loadProgress(id)
+            .then((p) => this.resuming.set(Object.keys(p).length > 0));
         });
     });
 

@@ -5,6 +5,7 @@ import { forkJoin } from 'rxjs';
 import { injectReloadOnConflict } from '@platform/http/concurrency';
 import { CrmLeadService, type CrmLead } from '../data/crm-lead.service';
 import { LeadStatus } from '../model/crm-enums';
+import { LEAD_STATUS_MOVES } from '../ui/leads/lead-meta';
 import type { ParsedApiError } from '@platform/types';
 import { ErrorHandlerService, friendly } from '@platform/http/error-handler.service';
 import { ToastService } from '@platform/feedback/toast.service';
@@ -52,19 +53,12 @@ export const LeadDetailStore = signalStore(
     /** Converted ⇒ the intake is locked (read-only). */
     isConverted: computed(() => store.lead()?.status === LeadStatus.Converted),
     /**
-     * The statuses `PUT /{id}/status` accepts from here (`CrmLead.ChangeStatus`): any of New,
-     * Contacted, Qualified, Unqualified other than the current one — never Converted (only
-     * `convert` gets there), and nothing once Converted (`crm.leads.AlreadyConverted`).
+     * The statuses `PUT /{id}/status` accepts from here — CRM-R1's status map (`LEAD_STATUS_MOVES`, the
+     * mirror of `CrmLead.Transitions`). Never Converted (only `convert` gets there), nothing once Converted.
      */
     statusTargets: computed<LeadStatus[]>(() => {
       const current = store.lead()?.status;
-      if (current === undefined || current === LeadStatus.Converted) return [];
-      return [
-        LeadStatus.New,
-        LeadStatus.Contacted,
-        LeadStatus.Qualified,
-        LeadStatus.Unqualified,
-      ].filter((s) => s !== current);
+      return current === undefined ? [] : [...LEAD_STATUS_MOVES[current]];
     }),
   })),
 
@@ -135,10 +129,11 @@ export const LeadDetailStore = signalStore(
         id: string,
         status: LeadStatus,
         handlers?: { onSuccess?: () => void; onError?: (err: ParsedApiError | null) => void },
+        lostReason?: string | null,
       ): void {
         if (store.changingStatus()) return;
         patchState(store, { changingStatus: true });
-        api.updateStatus(id, status).subscribe({
+        api.updateStatus(id, status, lostReason).subscribe({
           next: () => {
             patchState(store, { changingStatus: false });
             this.load(id);

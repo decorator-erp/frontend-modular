@@ -83,52 +83,81 @@ import { CrmPeriodCardComponent } from './period-card.component';
             catalog.t('nav.projectPage')
           }}</a>
         </div>
-        <div actions class="flex flex-wrap items-center gap-2">
-          @if (store.isOpen()) {
+        <!-- CRM-R1: one primary action in the header; the project's work surfaces sit in the bar below. -->
+        @if (store.isOpen()) {
+          <div actions class="flex items-center gap-2">
             <pera-button
-              variant="secondary"
+              variant="primary"
               *peraCan="PERM.crm.items.create"
               (click)="openItemForm()"
               >{{ catalog.t('nav.itemForm') }}</pera-button
             >
-          }
+          </div>
+        }
+      </pera-page-header>
+      <!-- CRM-R1: the work surfaces as one quiet bar (it scrolls sideways on a phone) instead of a wall of buttons. -->
+      <nav
+        class="px-4 sm:px-6 border-b border-border-soft overflow-x-auto"
+        data-testid="gathering-surfaces"
+        [attr.aria-label]="catalog.t('gathering.surfaces')"
+      >
+        <div class="flex items-center gap-1 py-2 min-w-max">
           <pera-button
-            variant="secondary"
-            *peraCan="PERM.crm.meetings.read"
-            (click)="openScheduler()"
-            >{{ catalog.t('sched.scheduler') }}</pera-button
+            variant="ghost"
+            size="sm"
+            *peraCan="PERM.crm.briefs.read"
+            (click)="openBrief()"
+            >{{ catalog.t('nav.brief') }}</pera-button
           >
-          <pera-button variant="secondary" *peraCan="PERM.crm.briefs.read" (click)="openBrief()">{{
-            catalog.t('nav.brief')
-          }}</pera-button>
-          <pera-button variant="secondary" *peraCan="PERM.crm.items.read" (click)="openItems()">{{
-            catalog.t('nav.items')
-          }}</pera-button>
+          <pera-button
+            variant="ghost"
+            size="sm"
+            *peraCan="PERM.crm.items.read"
+            (click)="openItems()"
+            >{{ catalog.t('nav.items') }}</pera-button
+          >
           <!-- Spaces and provisioning were unreachable from here — the project hub should
                link to every one of its work surfaces. -->
-          <pera-button variant="secondary" *peraCan="PERM.crm.spaces.read" (click)="openSpaces()">{{
-            catalog.t('space.title')
-          }}</pera-button>
           <pera-button
-            variant="secondary"
+            variant="ghost"
+            size="sm"
+            *peraCan="PERM.crm.spaces.read"
+            (click)="openSpaces()"
+            >{{ catalog.t('space.title') }}</pera-button
+          >
+          <pera-button
+            variant="ghost"
+            size="sm"
             *peraCan="PERM.crm.spaces.read"
             (click)="openProvisioning()"
             >{{ catalog.t('space.provTitle') }}</pera-button
           >
           <pera-button
-            variant="secondary"
+            variant="ghost"
+            size="sm"
+            *peraCan="PERM.crm.meetings.read"
+            (click)="openScheduler()"
+            >{{ catalog.t('sched.scheduler') }}</pera-button
+          >
+          <pera-button
+            variant="ghost"
+            size="sm"
             *peraCan="PERM.crm.designProfile.read"
             (click)="openDesignProfile()"
             >{{ catalog.t('nav.dProfile') }}</pera-button
           >
           <!-- crmp P2-B: what the client sees (reads: crm.portal.manage or clients.read). -->
           @if (canPortal()) {
-            <pera-button variant="secondary" data-testid="open-portal" (click)="openPortal()">{{
-              catalog.t('pportal.title')
-            }}</pera-button>
+            <pera-button
+              variant="ghost"
+              size="sm"
+              data-testid="open-portal"
+              (click)="openPortal()"
+              >{{ catalog.t('pportal.title') }}</pera-button
+            >
           }
         </div>
-      </pera-page-header>
+      </nav>
     } @else {
       <div class="p-6"><pera-skeleton [height]="28" [width]="256" /></div>
     }
