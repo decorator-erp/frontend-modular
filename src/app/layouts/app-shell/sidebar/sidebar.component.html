@@ -1,13 +1,13 @@
 <!-- RD-1 dark brand sidebar. `mode` full = labelled (desktop, and the tablet/phone drawer);
      rail = the 64px icon rail (desktop collapsed, and always on tablet). -->
 <aside
-  class="h-full flex flex-col bg-sidebar text-sidebar-text overflow-hidden transition-[width] duration-200 ease-out motion-reduce:transition-none"
+  class="h-full flex flex-col bg-nav text-nav-text overflow-hidden transition-[width] duration-200 ease-out motion-reduce:transition-none"
   [style.width]="width()"
   [attr.data-mode]="full() ? 'full' : 'rail'"
 >
   <!-- ============ brand ============ -->
   <div
-    class="h-[var(--topbar-h)] flex items-center gap-2.5 border-b border-sidebar-line shrink-0"
+    class="h-[var(--topbar-h)] flex items-center gap-2.5 border-b border-nav-line shrink-0"
     [class.justify-center]="!full()"
     [class.px-4]="full()"
   >
@@ -18,8 +18,8 @@
     >
     @if (full()) {
       <span class="flex flex-col min-w-0 flex-1 leading-none">
-        <span class="font-extrabold fs-body tracking-[0.04em] text-sidebar-strong">PERA</span>
-        <span class="fs-micro uppercase tracking-[0.06em] text-sidebar-muted mt-1 truncate"
+        <span class="font-extrabold fs-body tracking-[0.04em] text-nav-strong">PERA</span>
+        <span class="fs-micro uppercase tracking-[0.06em] text-nav-muted mt-1 truncate"
           >Atelier PERA · Studio</span
         >
       </span>
@@ -28,7 +28,7 @@
       <button
         type="button"
         data-sidebar-close
-        class="inline-flex items-center justify-center w-icon-lg h-icon-lg rounded-md text-sidebar-text hover:bg-sidebar-hover cursor-pointer outline-none focus-visible:outline-2 focus-visible:outline-sidebar-active-text"
+        class="inline-flex items-center justify-center w-icon-lg h-icon-lg rounded-md text-nav-text hover:bg-nav-hover cursor-pointer outline-none focus-visible:outline-2 focus-visible:outline-nav-active-text"
         aria-label="Close menu"
         (click)="closed.emit()"
       >
@@ -41,7 +41,7 @@
   <button
     type="button"
     (click)="palette.openPalette()"
-    class="my-3 flex items-center rounded-[var(--radius-control)] border border-sidebar-line bg-sidebar-hover text-sidebar-muted cursor-pointer hover:text-sidebar-strong outline-none focus-visible:outline-2 focus-visible:outline-sidebar-active-text"
+    class="my-3 flex items-center rounded-[var(--radius-control)] border border-nav-line bg-nav-hover text-nav-muted cursor-pointer hover:text-nav-strong outline-none focus-visible:outline-2 focus-visible:outline-nav-active-text"
     [class.mx-3]="full()"
     [class.gap-2]="full()"
     [class.px-2.5]="full()"
@@ -70,20 +70,20 @@
       <div class="flex flex-col gap-0.5" [attr.aria-label]="section.title">
         @if (full()) {
           <div
-            class="px-3 pt-2 pb-1.5 fs-label font-bold uppercase tracking-[0.12em] text-sidebar-muted"
+            class="px-3 pt-2 pb-1.5 fs-label font-bold uppercase tracking-[0.12em] text-nav-muted"
           >
             {{ section.title }}
           </div>
         } @else if (!first) {
-          <div class="mx-1.5 my-1 h-px bg-sidebar-line" aria-hidden="true"></div>
+          <div class="mx-1.5 my-1 h-px bg-nav-line" aria-hidden="true"></div>
         }
         @for (item of section.items; track item.route) {
           @if (canAccess(item)) {
             <a
               [routerLink]="item.route"
-              routerLinkActive="bg-sidebar-active text-sidebar-active-text"
+              routerLinkActive="bg-nav-active text-nav-active-text"
               data-nav-item
-              class="flex items-center gap-3 py-2.5 rounded-[var(--radius-control)] fs-body-sm font-semibold text-sidebar-text hover:bg-sidebar-hover hover:text-sidebar-strong outline-none focus-visible:outline-2 focus-visible:outline-sidebar-active-text"
+              class="flex items-center gap-3 py-2.5 rounded-[var(--radius-control)] fs-body-sm font-semibold text-nav-text hover:bg-nav-hover hover:text-nav-strong outline-none focus-visible:outline-2 focus-visible:outline-nav-active-text"
               [class.px-2.5]="full()"
               [class.justify-center]="!full()"
               [peraTooltip]="full() ? '' : item.label"
@@ -98,7 +98,7 @@
           } @else {
             <!-- Rendered but disabled — the capability gate doubles as the tooltip text. -->
             <span
-              class="flex items-center gap-3 py-2.5 fs-body-sm font-semibold text-sidebar-muted opacity-60 cursor-not-allowed select-none"
+              class="flex items-center gap-3 py-2.5 fs-body-sm font-semibold text-nav-muted opacity-60 cursor-not-allowed select-none"
               [class.px-2.5]="full()"
               [class.justify-center]="!full()"
               [peraTooltip]="'Requires ' + item.capability"
@@ -121,7 +121,7 @@
     <button
       type="button"
       data-sidebar-toggle
-      class="mx-3 mt-2 flex items-center gap-2.5 py-1.5 rounded-md fs-caption text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-strong cursor-pointer outline-none focus-visible:outline-2 focus-visible:outline-sidebar-active-text shrink-0"
+      class="mx-3 mt-2 flex items-center gap-2.5 py-1.5 rounded-md fs-caption text-nav-muted hover:bg-nav-hover hover:text-nav-strong cursor-pointer outline-none focus-visible:outline-2 focus-visible:outline-nav-active-text shrink-0"
       [class.px-2.5]="full()"
       [class.justify-center]="!full()"
       [class.mx-2.5]="!full()"
@@ -144,7 +144,7 @@
     cdkOverlayOrigin
     #userMenuOrigin="cdkOverlayOrigin"
     data-sidebar-user
-    class="m-2.5 flex items-center gap-2.5 p-2.5 rounded-[var(--radius-control)] bg-sidebar-hover cursor-pointer hover:bg-sidebar-line outline-none focus-visible:outline-2 focus-visible:outline-sidebar-active-text shrink-0"
+    class="m-2.5 flex items-center gap-2.5 p-2.5 rounded-[var(--radius-control)] bg-nav-hover cursor-pointer hover:bg-nav-line outline-none focus-visible:outline-2 focus-visible:outline-nav-active-text shrink-0"
     [class.justify-center]="!full()"
     (click)="menuOpen.set(!menuOpen())"
     [attr.aria-expanded]="menuOpen()"
@@ -155,10 +155,10 @@
     <pera-avatar [name]="userName()" size="sm" />
     @if (full()) {
       <div class="flex flex-col min-w-0 flex-1 leading-tight text-start">
-        <div class="fs-body-sm font-bold truncate text-sidebar-strong">{{ userName() }}</div>
-        <div class="fs-micro text-sidebar-muted truncate">{{ userEmail() }}</div>
+        <div class="fs-body-sm font-bold truncate text-nav-strong">{{ userName() }}</div>
+        <div class="fs-micro text-nav-muted truncate">{{ userEmail() }}</div>
       </div>
-      <pera-icon name="more-horizontal" [size]="16" class="text-sidebar-muted" />
+      <pera-icon name="more-horizontal" [size]="16" class="text-nav-muted" />
     }
   </button>
 
